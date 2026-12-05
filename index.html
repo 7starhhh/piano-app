@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>피아노 화성학 연습장</title>
+<style>
+  :root{
+    --bg:#f5f3ee; --card:#ffffff; --ink:#1d1d1f; --muted:#67676d; --line:#e2ded4;
+    --accent:#3a4bc8; --accent-soft:#e8eaff;
+    --T:#2f6fdb; --SD:#21945a; --D:#de4b37; --X:#8a8a90;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;}
+  body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  main{max-width:1100px;margin:0 auto;padding:22px 18px 60px}
+  header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+  h1{font-size:1.8rem;margin:0}
+  h2{font-size:1.35rem;margin:0 0 16px}
+  .status{font-size:1rem;padding:8px 14px;border-radius:999px;background:#ece9e1;color:var(--muted)}
+  .status.ok{background:#e3f4ea;color:#1c6b40}
+  .status.warn{background:#fff1dc;color:#8a5300}
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;margin-bottom:22px;
+    box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  button{font-family:inherit}
+  button.big{min-height:72px;min-width:120px;padding:0 24px;font-size:1.3rem;font-weight:600;border-radius:16px;
+    border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;user-select:none}
+  button.big:active:not(:disabled){transform:scale(.97)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.wide{min-width:190px}
+  button:disabled{opacity:.38;cursor:default}
+  .fileinfo{font-size:1.1rem;color:var(--muted);flex:1;min-width:240px}
+  .fileinfo b{color:var(--ink)}
+  .fileinfo.err{color:#b3261e}
+  .drop{outline:4px dashed var(--accent);outline-offset:6px}
+
+  .measureBox{margin:20px 0 6px;text-align:center;background:var(--accent-soft);border-radius:20px;padding:14px 10px 18px}
+  .mLabel{font-size:1.4rem;color:var(--accent);font-weight:700;letter-spacing:.1em}
+  .mNum{font-size:9rem;line-height:1;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+  .mSub{font-size:1.3rem;color:var(--muted);margin-top:6px;display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;min-height:34px}
+  .dots{display:inline-flex;gap:8px}
+  .dot{width:20px;height:20px;border-radius:50%;background:#cfd3f5}
+  .dot.on{background:var(--accent)}
+
+  input[type=range]{width:100%;height:52px;-webkit-appearance:none;appearance:none;background:transparent;margin:8px 0 0;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px;
+    background:linear-gradient(to right,var(--accent) var(--p,0%),#dcd8ce var(--p,0%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;background:#fff;
+    border:4px solid var(--accent);margin-top:-13px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+  input[type=range]::-moz-range-track{height:14px;border-radius:7px;background:#dcd8ce}
+  input[type=range]::-moz-range-progress{height:14px;border-radius:7px;background:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid var(--accent)}
+  input[type=range]:disabled{opacity:.4}
+  .timeRow{display:flex;justify-content:space-between;font-size:1.1rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:14px}
+  .controls{justify-content:center}
+  .speeds{justify-content:center;margin-top:14px}
+  .lbl{font-size:1.15rem;color:var(--muted);margin-right:4px}
+  button.seg{min-height:60px;min-width:84px;font-size:1.2rem;font-weight:600;border-radius:14px;border:2px solid var(--line);
+    background:#fff;cursor:pointer}
+  button.seg.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .soundCard{padding:16px 22px}
+  .soundHint{font-size:1rem;color:var(--muted);margin-top:10px}
+  button.toggle{min-width:170px}
+  button.toggle.on{background:#2b2b30;border-color:#2b2b30;color:#fff}
+  .pianoRow{margin-bottom:14px}
+  #pianoSel{min-width:300px;font-weight:600}
+  .loadBox{flex:1;min-width:220px}
+  .loadBar{height:14px;border-radius:7px;background:#e6e2d8;overflow:hidden}
+  .loadBar #pianoProg{height:100%;width:0;background:var(--accent);transition:width .2s}
+  .loadBar.done #pianoProg{background:#3a9a62}
+  .loadText{font-size:1rem;color:var(--muted);margin-top:4px}
+
+  .rateSlider{flex:1;min-width:240px;max-width:520px;margin:0}
+  .rateVal{font-size:1.5rem;min-width:84px;text-align:right;font-variant-numeric:tabular-nums}
+
+  .h2note{font-size:1rem;font-weight:400;color:var(--muted);margin-left:8px}
+  .presets{display:grid;gap:10px;margin-bottom:16px}
+  .preset{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .preset button{min-height:64px;min-width:170px;font-size:1.2rem;font-weight:700;border-radius:14px;border:2px solid var(--line);
+    background:#fff;cursor:pointer}
+  .preset button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .preset .pdesc{flex:1;min-width:240px;font-size:1rem;color:var(--muted);line-height:1.4}
+  .preset .notReal{display:inline-block;font-size:.82rem;color:#8a5300;background:#fff1dc;border-radius:6px;padding:1px 6px;margin-left:4px}
+  .phraseRow{margin:6px 0 10px}
+  .exprList{display:grid;gap:4px}
+  .exprItem{display:grid;grid-template-columns:auto minmax(170px,1fr) minmax(200px,2fr) 64px;gap:14px;align-items:center;
+    padding:10px 4px;border-top:1px solid var(--line)}
+  .exprItem .nm{font-size:1.15rem;font-weight:700}
+  .exprItem .ds{font-size:.92rem;color:var(--muted);margin-top:2px}
+  .exprItem input[type=range]{margin:0}
+  .exprItem.off input[type=range], .exprItem.off .val{opacity:.35}
+  .exprItem .val{font-size:1.2rem;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .balLabels{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted)}
+  /* 켜고 끄는 스위치 (터치용으로 크게) */
+  button.switch{width:84px;height:48px;border-radius:24px;border:none;background:#cfcabd;position:relative;cursor:pointer;padding:0;flex:none}
+  button.switch::after{content:"";position:absolute;top:5px;left:5px;width:38px;height:38px;border-radius:50%;background:#fff;
+    box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+  button.switch[aria-pressed="true"]{background:var(--accent)}
+  button.switch[aria-pressed="true"]::after{left:41px}
+  .exprItem .sl{order:3} .exprItem .val{order:4}
+  @media (max-width:760px){ .exprItem{grid-template-columns:auto 1fr 56px} .exprItem .sl{grid-column:1 / -1;order:5} }
+
+  #chordInput{width:100%;font-size:1.8rem;padding:16px 20px;border-radius:16px;border:2px solid var(--line);
+    font-family:Consolas,"Segoe UI",monospace;min-height:76px}
+  #chordInput:focus{outline:none;border-color:var(--accent)}
+  .pad{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;margin-top:12px}
+  .pad button{min-height:68px;padding:0;font-size:1.35rem;font-weight:700;border-radius:14px;border:2px solid var(--line);
+    background:#fff;color:var(--ink);cursor:pointer;user-select:none}
+  .pad button:active{transform:scale(.95)}
+  .pad button.q{background:#f1f2ff}
+  .pad button.slash{background:#fff7e0;font-size:1.6rem}
+  .pad button.del{background:#fdeeea;font-size:1.15rem}
+  .pad button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pad.bassmode button{border-style:dashed;border-color:#d39a00;background:#fffaf0}
+  .pad .span2{grid-column:span 2}
+  .padHint{font-size:1.05rem;color:var(--muted);margin-top:8px;min-height:1.4em}
+  .padHint.bass{color:#9a6a00;font-weight:600}
+  @media (max-width:760px){ .pad{grid-template-columns:repeat(6,1fr)} }
+  .examples{margin-top:12px}
+  button.chip{min-height:52px;padding:0 16px;font-size:1.05rem;border-radius:999px;border:2px solid var(--line);background:#faf9f6;cursor:pointer}
+  .opts{margin:16px 0}
+  .opts label{display:flex;align-items:center;gap:8px;font-size:1.15rem;color:var(--muted)}
+  select{font-size:1.2rem;min-height:60px;padding:0 12px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);font-family:inherit}
+  #keyInfo{font-size:1.2rem;color:var(--muted);margin-left:6px}
+
+  .chords{display:flex;flex-wrap:wrap;gap:14px;margin-top:20px}
+  .chord{width:150px;min-height:150px;border-radius:18px;border:none;color:#fff;padding:12px 10px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;
+    transition:transform .12s, box-shadow .12s}
+  .chord .cname{font-size:1.9rem;font-weight:800;line-height:1.1;word-break:break-all}
+  .chord .roman{font-size:1.35rem;font-weight:700;font-family:"Times New Roman",serif}
+  .chord .fn{font-size:.98rem;font-weight:600;opacity:.95}
+  .chord .note{font-size:.82rem;opacity:.9;line-height:1.25}
+  .chord.now{transform:scale(1.1);box-shadow:0 0 0 5px #fff,0 0 0 9px var(--ink)}
+  .fn-T{background:var(--T)} .fn-SD{background:var(--SD)} .fn-D{background:var(--D)} .fn-X{background:var(--X)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px 26px;margin-top:22px;font-size:1.05rem;color:var(--muted)}
+  .legend span.sw{display:inline-block;width:20px;height:20px;border-radius:6px;vertical-align:-4px;margin-right:6px}
+  footer{color:var(--muted);font-size:.95rem;line-height:1.6}
+  @media (max-width:640px){ .mNum{font-size:6rem} .chord{width:128px;min-height:132px} }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>🎹 피아노 화성학 연습장</h1>
+    <div id="soundStatus" class="status">🎹 피아노 음원 준비 중…</div>
+  </header>
+
+  <!-- ① 파일 재생 -->
+  <section class="card soundCard">
+    <div class="row pianoRow">
+      <label class="lbl" for="pianoSel">피아노</label>
+      <select id="pianoSel" aria-label="피아노 종류">
+        <option value="splendid">스타인웨이 · Splendid Grand</option>
+        <option value="salamander">야마하 C5 · Salamander Grand</option>
+      </select>
+      <div class="loadBox">
+        <div class="loadBar"><div id="pianoProg"></div></div>
+        <div id="pianoProgText" class="loadText"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="big toggle" id="pedalBtn" aria-pressed="true">🦶 페달 켬</button>
+      <span class="lbl" style="margin-left:10px">울림</span>
+      <button class="seg rv" data-rv="0">없음</button>
+      <button class="seg rv" data-rv="1">작게</button>
+      <button class="seg rv" data-rv="2">보통</button>
+      <button class="seg rv" data-rv="3">홀</button>
+    </div>
+    <div class="soundHint">페달: 악보·MIDI의 페달 표시를 따르고, 코드 진행은 이어서 울려요. 끄면 적힌 음 길이대로만 울려요.</div>
+  </section>
+
+  <section class="card" id="fileCard">
+    <h2>① 악보 · MIDI 파일 재생</h2>
+    <div class="row">
+      <button class="big primary" id="openBtn">📂 파일 열기</button>
+      <input type="file" id="fileInput" accept=".musicxml,.mxl,.xml,.mid,.midi" hidden>
+      <div id="fileInfo" class="fileinfo">MusicXML(.musicxml, .mxl) 또는 MIDI(.mid) 파일을 열어 주세요. 이 칸에 파일을 끌어다 놓아도 돼요.</div>
+    </div>
+
+    <div class="measureBox">
+      <div class="mLabel">지금 마디</div>
+      <div class="mNum" id="mNum">–</div>
+      <div class="mSub"><span id="mTotal"></span><span class="dots" id="beatDots"></span></div>
+    </div>
+    <input type="range" id="seek" min="0" max="1000" value="0" disabled aria-label="재생 위치">
+    <div class="timeRow"><span id="tCur">0:00</span><span id="tTot">0:00</span></div>
+
+    <div class="row controls">
+      <button class="big" id="prevBtn" disabled>⏮ 이전 마디</button>
+      <button class="big primary wide" id="playBtn" disabled>▶ 재생</button>
+      <button class="big" id="stopBtn" disabled>■ 정지</button>
+      <button class="big" id="nextBtn" disabled>다음 마디 ⏭</button>
+    </div>
+    <div class="row speeds">
+      <span class="lbl">빠르기</span>
+      <input type="range" id="rateSlider" class="rateSlider" min="0.5" max="1.5" step="0.05" value="1" aria-label="재생 빠르기">
+      <b id="rateVal" class="rateVal">1.00×</b>
+      <button class="seg" id="rateReset">1× 로</button>
+    </div>
+  </section>
+
+  <!-- 표현 설정 -->
+  <section class="card" id="exprCard">
+    <h2>🎭 표현 (기계 느낌 빼기) <span class="h2note">악보·MIDI 파일 재생에 적용돼요</span></h2>
+    <div class="presets" id="presets"></div>
+    <div class="row phraseRow">
+      <span class="lbl">프레이즈 길이</span>
+      <button class="seg pl" data-pl="2">2마디</button>
+      <button class="seg pl" data-pl="4">4마디</button>
+      <button class="seg pl" data-pl="8">8마디</button>
+    </div>
+    <div class="exprList" id="exprList"></div>
+  </section>
+
+  <!-- ② 코드 진행 -->
+  <section class="card" id="chordCard">
+    <h2>② 코드 진행 듣고 기능 보기</h2>
+    <input id="chordInput" type="text" value="C G/B Am7 F" spellcheck="false" autocomplete="off" autocapitalize="off"
+           aria-label="코드 진행 입력" placeholder="예: C G/B Am7 F">
+    <div class="pad" id="rootPad" aria-label="근음"></div>
+    <div class="pad" id="typePad" aria-label="코드 종류"></div>
+    <div class="padHint" id="padHint"></div>
+    <div class="row examples">
+      <span class="lbl">예시</span>
+      <button class="chip">C G/B Am7 F</button>
+      <button class="chip">C Am Dm7 G7 C</button>
+      <button class="chip">Dm7 G7 Cmaj7 A7 Dm7 G7 C</button>
+      <button class="chip">Am Dm E7 Am</button>
+      <button class="chip">C E7 Am C7 F Fm C G7 C</button>
+    </div>
+    <div class="row opts">
+      <label>조성 <select id="keySel"></select></label>
+      <label>BPM <select id="bpmSel">
+        <option>60</option><option>72</option><option>80</option><option selected>90</option>
+        <option>100</option><option>120</option><option>140</option></select></label>
+      <label>코드당 <select id="beatsSel">
+        <option value="1">1박</option><option value="2">2박</option><option value="3">3박</option>
+        <option value="4" selected>4박</option></select></label>
+      <label>연주 <select id="styleSel">
+        <option value="block" selected>한꺼번에</option><option value="arp">펼침화음</option></select></label>
+    </div>
+    <div class="row">
+      <button class="big primary wide" id="progPlay">▶ 진행 듣기</button>
+      <button class="big" id="progStop">■ 정지</button>
+      <span id="keyInfo"></span>
+    </div>
+    <div class="chords" id="chords"></div>
+    <div class="legend">
+      <div><span class="sw" style="background:var(--T)"></span><b>T 토닉</b> – 안정, 쉬는 곳 (I, vi, iii)</div>
+      <div><span class="sw" style="background:var(--SD)"></span><b>SD 서브도미넌트</b> – 출발, 넓어짐 (IV, ii)</div>
+      <div><span class="sw" style="background:var(--D)"></span><b>D 도미넌트</b> – 긴장, 토닉으로 가려 함 (V, vii°, 부속화음)</div>
+      <div><span class="sw" style="background:var(--X)"></span>분석 밖 / 읽을 수 없는 코드</div>
+    </div>
+  </section>
+
+  <footer>
+    코드 카드를 누르면 그 코드 하나만 들려줘요. 키보드 스페이스바로 파일 재생/일시정지도 돼요.<br>
+    피아노 음원: Splendid Grand Piano (Akai가 퍼블릭 도메인으로 공개한 스타인웨이 샘플),
+    Salamander Grand Piano (Alexander Holm이 녹음한 야마하 C5, CC BY 3.0 · 웹용 파일: tambien/Piano, 셈여림 8단계).
+    피아노 종류·페달·울림·표현 설정은 이 브라우저에 기억돼요.<br>
+    표현의 "조성진 느낌"·"임윤찬 느낌"은 평론에서 흔히 쓰이는 묘사를 바탕으로 설정값을 조합한 것이고, 실제 연주를 분석하거나 옮긴 것이 아니에요.<br>
+    악보 파일의 도돌이표와 1·2번 괄호는 따라가지만, D.C.·D.S.·Coda 같은 점프 기호는 따라가지 않고 적힌 순서대로 재생해요.
+  </footer>
+</main>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function lowerBound(arr, x, key){ let lo=0, hi=arr.length; while(lo<hi){ const m=(lo+hi)>>1; if(key(arr[m])<x) lo=m+1; else hi=m; } return lo; }
+function fmtTime(s){ s=Math.max(0,Math.floor(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+
+/* ================= 오디오 (피아노 소리) ================= */
+const AC = window.AudioContext || window.webkitAudioContext;
+const ctx = new AC({ latencyHint: 'interactive' });
+const master = ctx.createGain(); master.gain.value = 0.7;
+const comp = ctx.createDynamicsCompressor();
+comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.25;
+// 울림(잔향): 직접음(dry) + 홀 울림(wet)을 섞어요. 울림은 직접 만든 임펄스 응답으로 계산해요.
+function makeImpulse(sec){
+  const rate = ctx.sampleRate, len = Math.floor(rate * sec), pre = Math.floor(rate * 0.018);
+  const buf = ctx.createBuffer(2, len, rate);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    let lp = 0;
+    for (let i = pre; i < len; i++) {
+      const t = i / len;
+      lp += ((Math.random() * 2 - 1) - lp) * (0.75 - 0.68 * t);   // 뒤로 갈수록 고음이 빨리 사라지게(어두워짐)
+      d[i] = lp * Math.pow(1 - t, 3.2);
+    }
+  }
+  return buf;
+}
+const dryGain = ctx.createGain(), wetGain = ctx.createGain();
+const convolver = ctx.createConvolver();
+convolver.buffer = makeImpulse(2.8);
+master.connect(dryGain); dryGain.connect(comp);
+master.connect(convolver); convolver.connect(wetGain); wetGain.connect(comp);
+comp.connect(ctx.destination);
+
+// 소리 설정 (페달, 울림) — 브라우저에 기억해 둬요
+const REVERB_LEVELS = [0, 0.22, 0.4, 0.65];   // 없음 · 작게 · 보통 · 홀
+const settings = Object.assign({ pedal: true, reverb: 1, piano: 'splendid' }, JSON.parse(localStorage.getItem('pianoApp.sound') || '{}'));
+function applySettings(){
+  const wet = REVERB_LEVELS[settings.reverb] ?? 0;
+  wetGain.gain.setTargetAtTime(wet, ctx.currentTime, 0.05);
+  dryGain.gain.setTargetAtTime(1 - wet * 0.35, ctx.currentTime, 0.05);
+  localStorage.setItem('pianoApp.sound', JSON.stringify(settings));
+}
+
+/* 1순위: Splendid Grand Piano — Akai가 퍼블릭 도메인으로 공개한 스타인웨이 샘플 (셈여림 4층)
+   https://github.com/sfzinstruments/SplendidGrandPiano  (웹용 변환본: smpldsnds.github.io)
+   2순위: FluidR3 GM 피아노,  3순위: 간이 합성음 */
+const SPLENDID_BASE = 'https://smpldsnds.github.io/sfzinstruments-splendid-grand-piano/samples/';
+// 실제 서버에 있는 파일 이름표 (층마다 있는 음과 대소문자가 달라서, 계산하지 않고 그대로 적어 둬요)
+const SPLENDID_FILES = {
+  MF: ['MF A#2','MF A1','MF A2','MF A3','MF B1','MF B2','MF B3','MF C#1','MF C2','MF C3','MF C4','MF D1','MF D2','MF D3','MF E1','MF E2','MF E3','MF F1','MF F2','MF F3','MF G#2','MF G1','MF G2','MF G3',
+       'Mf A#4','Mf A#5','Mf A#6','Mf A0','Mf A4','Mf A5','Mf A6','Mf B-1','Mf B0','Mf B4','Mf B5','Mf B6','Mf C#5','Mf C#6','Mf C6','Mf C7','Mf D#0','Mf D#5','Mf D#6','Mf D4','Mf D5','Mf D6','Mf E4','Mf E5','Mf E6','Mf F#5','Mf F#6','Mf F0','Mf F4','Mf F5','Mf F6','Mf G#4','Mf G#5','Mf G#6','Mf G0','Mf G4','Mf G5','Mf G6'],
+  PP: 'A#2 A#4 A#5 A#6 A0 A1 A2 A3 A4 A5 A6 B-1 B0 B1 B2 B3 B4 B5 B6 C#1 C#5 C#6 C2 C3 C4 C6 C7 D#0 D#5 D#6 D1 D2 D3 D4 D5 D6 E1 E2 E3 E4 E6 F#5 F#6 F0 F1 F2 F3 F4 F5 F6 G#2 G#4 G#5 G#6 G0 G1 G2 G3 G4 G5 G6'.split(' ').map(n => 'PP ' + n),
+  MP: 'A#2 A#4 A#5 A#6 A0 A1 A2 A3 A4 A5 A6 B-1 B0 B1 B2 B3 B4 B5 C#1 C#5 C#6 C2 C3 C4 C6 D#0 D#5 D#6 D1 D2 D3 D4 D5 D6 E1 E2 E3 E4 E5 F#5 F#6 F0 F1 F2 F3 F4 F5 F6 G#2 G#4 G#5 G#6 G0 G1 G2 G3 G4 G5 G6'.split(' ').map(n => 'Mp ' + n),
+  FF: 'A#2 A#4 A0 A1 A2 A3 A4 A5 B-1 B0 B1 B2 B3 B4 C#1 C#5 C2 C3 C4 D#0 D1 D2 D3 D4 D5 E1 E2 E3 E4 E5 F0 F1 F2 F3 F4 F5 G#2 G#4 G0 G1 G2 G3 G4 G5'.split(' ').map(n => 'FF ' + n),
+};
+// 파일 이름("Mf A#4")에서 MIDI 번호 구하기. 이 음원은 B-1이 MIDI 23이에요.
+function splendidMidi(file){
+  const m = /([A-G]#?)(-?\d)$/.exec(file);
+  return (parseInt(m[2], 10) + 2) * 12 + ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'].indexOf(m[1]);
+}
+// 셈여림 층: 첫 층(MF)을 먼저 받아 바로 연주할 수 있게 하고, 나머지는 뒤이어 받아요.
+const SPLENDID_LAYERS = [
+  { name: 'MF', lo: 85, hi: 100 },
+  { name: 'PP', lo: 1,  hi: 67 },
+  { name: 'MP', lo: 68, hi: 84 },
+  { name: 'FF', lo: 101, hi: 127 },
+];
+
+/* Salamander Grand Piano — 야마하 C5 녹음 (Alexander Holm, CC BY 3.0)
+   파일 이름은 실제 서버 저장소 목록에서 확인한 그대로예요 (짐작해서 만든 이름 아님):
+   github.com/tambien/Piano → audio/ 폴더 (A0v1.ogg … C8v16.ogg, 음마다 셈여림 v1~v16)
+   16단계를 모두 쓰면 받는 양 약 149MB·메모리 2GB 이상이라, 짝수 단계 8개(v2~v16, 약 75MB)만 써요.
+   30개 음 = 각 옥타브의 A, C, D#(Ds), F#(Fs). 파일마다 mp3·ogg 둘 다 있어요. */
+const SAL_NOTES = 'A0 C1 Ds1 Fs1 A1 C2 Ds2 Fs2 A2 C3 Ds3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 Fs5 A5 C6 Ds6 Fs6 A6 C7 Ds7 Fs7 A7 C8'.split(' ');
+function salMidi(n){
+  const m = /^([A-G])(s?)(\d)$/.exec(n);
+  return (+m[3] + 1) * 12 + { C:0, D:2, E:4, F:5, G:7, A:9, B:11 }[m[1]] + (m[2] ? 1 : 0);
+}
+// 8단계: 세기(1~127)를 16씩 나눠 맡아요. 기본 세기 80이 속한 v10을 먼저 받아 바로 연주할 수 있게 해요.
+// 층마다 음량은 받은 뒤 실제로 재서 맞춰요(autoGain). Salamander는 Splendid보다 작게 녹음돼 있어요.
+const SAL_VELS = [10, 2, 4, 6, 8, 12, 14, 16];
+const SAL_LAYERS = SAL_VELS.map(v => ({
+  name: 'v' + v, lo: (v / 2 - 1) * 16 + 1, hi: v === 16 ? 127 : (v / 2) * 16,
+  url: (n, ext) => `https://tambien.github.io/Piano/audio/${n}v${v}.${ext}`,
+}));
+// 층 음량 목표(첫 1.5초 RMS): 여린 층은 작게, 센 층은 크게. 세기 중앙값 c에 대해 0.095 + 0.0008·c
+// (Splendid MF 실측 RMS 0.153과 비슷한 크기가 기본 세기 근처에 오도록 정했어요)
+const salTargetRms = L => 0.095 + 0.0008 * (L.lo + L.hi) / 2;
+const canOgg = !!new Audio().canPlayType('audio/ogg; codecs="vorbis"');
+const INSTRUMENTS = {
+  splendid: {
+    label: '스타인웨이 · Splendid Grand', short: 'Splendid Grand Piano', gain: 1, softLpf: 'PP',
+    layers: SPLENDID_LAYERS.map(L => ({ ...L, items: SPLENDID_FILES[L.name].map(f => ({
+      midi: splendidMidi(f), url: SPLENDID_BASE + encodeURIComponent(f) + '.' + (canOgg ? 'ogg' : 'm4a') })) })),
+  },
+  salamander: {
+    label: '야마하 C5 · Salamander Grand', short: 'Salamander Grand Piano', gain: 1, autoGain: salTargetRms,
+    layers: SAL_LAYERS.map(L => ({ ...L, items: SAL_NOTES.map(n => ({ midi: salMidi(n), url: L.url(n, canOgg ? 'ogg' : 'mp3') })) })),
+  },
+};
+for (const inst of Object.values(INSTRUMENTS)) {
+  inst.state = 'idle'; inst.progress = 0; inst.complete = false;
+  inst.layers.forEach(L => { L.bufs = new Map(); L.nearest = []; L.ready = false; if (inst.autoGain) L.targetRms = inst.autoGain(L); });
+}
+const SHARP_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FLUID_BASE = 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3/';
+const FLAT_NAMES = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const fluid = { bufs: new Map(), nearest: [], ready: false };
+
+function decodeBuf(ab){ return new Promise((resolve, reject) => ctx.decodeAudioData(ab, resolve, reject)); }
+// 한꺼번에 수백 개를 요청하면 대기열에서 기다리다 시간 제한에 걸려요. 동시에 8개씩만 받아요.
+const DL_MAX = 8;
+let dlActive = 0;
+const dlWaiting = [];
+// urgent: 피아노의 첫 층(바로 연주할 층)은 대기열 맨 앞에 세워요.
+async function withSlot(job, urgent){
+  if (dlActive >= DL_MAX) await new Promise(r => urgent ? dlWaiting.unshift(r) : dlWaiting.push(r));
+  dlActive++;
+  try { return await job(); }
+  finally { dlActive--; const next = dlWaiting.shift(); if (next) next(); }
+}
+// 한 파일이 멈춰도 전체가 "불러오는 중"에 묶이지 않게 20초 제한을 둬요 (실패한 음은 가까운 음으로 대체).
+// 제한 시간은 대기열에서 기다린 시간이 아니라 실제로 받기 시작한 뒤부터 세요.
+// 받기뿐 아니라 소리로 바꾸는(decode) 단계까지 제한 시간을 둬요. 끝나지 않는 파일이 자리를 계속 차지하지 않게.
+function fetchBuf(url, urgent = false, wanted = () => true){
+  return withSlot(() => {
+    if (!wanted()) return Promise.reject(new Error('cancelled'));   // 기다리는 사이 필요 없어졌으면 받지 않음
+    const ac = new AbortController();
+    let timer;
+    const limit = new Promise((_, reject) => { timer = setTimeout(() => { ac.abort(); reject(new Error('timeout')); }, 25000); });
+    const work = (async () => {
+      const res = await fetch(url, { signal: ac.signal });
+      if (!res.ok) throw new Error(res.status);
+      return decodeBuf(await res.arrayBuffer());
+    })();
+    return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+  }, urgent);
+}
+// 층 음량 재기: 샘플마다 첫 1.5초의 RMS를 구해 중앙값을 써요.
+function layerRms(L){
+  const vals = [...L.bufs.values()].map(b => {
+    const d = b.getChannelData(0), n = Math.min(d.length, Math.floor(b.sampleRate * 1.5));
+    let s = 0; for (let i = 0; i < n; i++) s += d[i] * d[i];
+    return Math.sqrt(s / Math.max(1, n));
+  }).sort((a, b) => a - b);
+  return vals[Math.floor(vals.length / 2)] || 0;
+}
+function buildNearest(bufs, nearest){
+  const avail = [...bufs.keys()].sort((a, b) => a - b);
+  for (let m = 0; m < 128; m++) {
+    let best = avail[0];
+    for (const s of avail) if (Math.abs(s - m) < Math.abs(best - m)) best = s;
+    nearest[m] = best;
+  }
+}
+// run.alive가 false가 되면(다른 피아노로 바꿔서 이 피아노를 비우면) 남은 파일은 받지 않고 그만둬요.
+async function loadLayer(L, onEach, urgent = false, run = { alive: true }){
+  await Promise.all(L.items.map(async it => {
+    try {
+      const buf = await fetchBuf(it.url, urgent, () => run.alive);
+      if (run.alive) L.bufs.set(it.midi, buf);
+    } catch (e) { /* 가까운 음으로 대체 */ }
+    if (run.alive) onEach();
+  }));
+  if (!run.alive) return false;
+  if (L.bufs.size >= L.items.length * 0.7) {
+    buildNearest(L.bufs, L.nearest);
+    if (L.targetRms) { const r = layerRms(L); L.measuredRms = r; L.gain = r > 0 ? clamp(L.targetRms / r, 0.5, 12) : 1; }
+    L.ready = true;
+  }
+  return L.ready;
+}
+// 피아노 하나 불러오기. 첫 층이 준비되면 바로 연주할 수 있고(state 'ready'), 나머지 층은 이어서 받아요.
+function loadInstrument(key, onProgress){
+  const inst = INSTRUMENTS[key];
+  if (inst.promise) return inst.promise;
+  inst.state = 'loading';
+  const run = inst.run = { alive: true };
+  inst.promise = (async () => {
+    const total = inst.layers.reduce((a, L) => a + L.items.length, 0);
+    let done = 0;
+    const tick = () => { done++; inst.progress = done / total; onProgress(); };
+    const first = await loadLayer(inst.layers[0], tick, true, run);
+    if (!run.alive) return false;
+    if (!first) { inst.state = 'failed'; onProgress(); return false; }
+    inst.state = 'ready'; onProgress();
+    await Promise.all(inst.layers.slice(1).map(L => loadLayer(L, tick, false, run)));
+    if (!run.alive) return false;
+    inst.complete = true; inst.progress = 1; onProgress();
+    return true;
+  })();
+  return inst.promise;
+}
+// 피아노 하나를 메모리에서 비워요 (Salamander 8단계만 해도 약 1.1GB라, 두 피아노를 같이 들고 있지 않게).
+function unloadInstrument(key){
+  const inst = INSTRUMENTS[key];
+  if (inst.run) inst.run.alive = false;
+  inst.run = null; inst.promise = null;
+  inst.state = 'idle'; inst.progress = 0; inst.complete = false;
+  inst.layers.forEach(L => { L.bufs = new Map(); L.nearest = []; L.ready = false; });
+}
+async function loadFluid(){
+  const midis = []; for (let m = 21; m <= 108; m += 3) midis.push(m);
+  await Promise.all(midis.map(async m => {
+    try { fluid.bufs.set(m, await fetchBuf(FLUID_BASE + FLAT_NAMES[m % 12] + (Math.floor(m / 12) - 1) + '.mp3')); } catch (e) {}
+  }));
+  if (fluid.bufs.size >= 20) { buildNearest(fluid.bufs, fluid.nearest); fluid.ready = true; }
+  return fluid.ready;
+}
+// 지금 실제로 소리를 내는 음원 이름 (고른 피아노 → 다른 피아노 → FluidR3 → 합성음 순서로 대신 써요)
+function activeSoundName(){
+  const sel = INSTRUMENTS[settings.piano];
+  if (sel.state === 'ready') return sel.short;
+  const other = Object.values(INSTRUMENTS).find(i => i.state === 'ready');
+  if (other) return other.short;
+  return fluid.ready ? 'FluidR3 기본 피아노' : '간이 합성음';
+}
+function renderSoundStatus(){
+  const el = $('#soundStatus');
+  const set = (text, cls) => { el.textContent = text; el.className = 'status' + (cls ? ' ' + cls : ''); };
+  const sel = INSTRUMENTS[settings.piano];
+  const pct = Math.round(sel.progress * 100);
+  const bar = $('#pianoProg');
+  if (bar) { bar.style.width = pct + '%'; bar.parentElement.classList.toggle('done', sel.complete || sel.state === 'failed'); }
+  const prog = $('#pianoProgText');
+  if (sel.state === 'idle' || sel.state === 'loading') {
+    const now = activeSoundName();
+    set(`🎹 ${sel.short} 불러오는 중… ${pct}%` + (now !== '간이 합성음' && now !== sel.short ? ` · 그동안 ${now}${ro(now)} 재생` : ''));
+    if (prog) prog.textContent = `불러오는 중 ${pct}%`;
+  } else if (sel.state === 'ready') {
+    const n = sel.layers.filter(L => L.ready).length;
+    set(sel.complete ? `🎹 ${sel.short} 준비 완료 (셈여림 ${n}단계)` : `🎹 ${sel.short} 연주 가능 · 셈여림 층 받는 중 ${pct}%`, 'ok');
+    if (prog) prog.textContent = sel.complete ? `준비 완료 · 셈여림 ${n}단계` : `연주 가능 · 나머지 받는 중 ${pct}%`;
+  } else {
+    const now = activeSoundName();
+    const backup = Object.values(INSTRUMENTS).find(i => i !== sel && i.state === 'loading');
+    if (now === '간이 합성음' && backup) {
+      const bp = Math.round(backup.progress * 100);
+      set(`⚠️ ${sel.short}${eul(sel.short)} 받지 못해 ${backup.short}${ro(backup.short)} 바꾸는 중… ${bp}%`, 'warn');
+      if (prog) prog.textContent = `받지 못함 · ${backup.short} 불러오는 중 ${bp}%`;
+    } else {
+      set(now === '간이 합성음' ? '⚠️ 음원을 받지 못해 간이 피아노 소리로 재생해요'
+                             : `⚠️ ${sel.short}${eul(sel.short)} 받지 못해 ${now}${ro(now)} 대신 재생해요`, 'warn');
+      if (prog) prog.textContent = `받지 못함 · ${now}${ro(now)} 대신 재생`;
+    }
+  }
+}
+// 조사: 받침 있으면 "을/으로", 없으면 "를/로" (영어 이름은 읽는 소리 기준으로 "를/로")
+function hasBatchim(word){
+  const c = word.charCodeAt(word.length - 1);
+  return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0;
+}
+function eul(w){ return hasBatchim(w) ? '을' : '를'; }
+function ro(w){ const c = w.charCodeAt(w.length - 1); return hasBatchim(w) && (c - 0xAC00) % 28 !== 8 ? '으로' : '로'; }
+// 고른 피아노가 안 되면 다른 피아노, 그것도 안 되면 FluidR3를 받아요.
+async function ensureFallback(){
+  for (const key of Object.keys(INSTRUMENTS)) {
+    if (key === settings.piano) continue;
+    if (await loadInstrument(key, renderSoundStatus)) { renderSoundStatus(); return; }
+  }
+  if (!fluid.ready) await loadFluid();
+  renderSoundStatus();
+}
+async function selectPiano(key){
+  if (!INSTRUMENTS[key]) key = 'splendid';
+  settings.piano = key;
+  applySettings();
+  renderSoundStatus();
+  const ok = await loadInstrument(key, renderSoundStatus);
+  if (settings.piano !== key) return;   // 기다리는 사이 다른 피아노로 바꿨으면 그쪽에 맡겨요
+  if (ok) {
+    // 고른 피아노가 다 준비되면 다른 피아노는 메모리에서 비워요 (그동안 대신 소리 내던 피아노)
+    for (const other of Object.keys(INSTRUMENTS)) if (other !== key) unloadInstrument(other);
+  }
+  renderSoundStatus();
+  if (!ok) await ensureFallback();
+}
+function loadSamples(){ return selectPiano(settings.piano); }
+
+// 세기(vel)에 맞는 층의 샘플 고르기. 그 층이 아직 없으면 준비된 다른 층을 써요.
+function pickSample(midi, vel){
+  const order = [settings.piano, ...Object.keys(INSTRUMENTS).filter(k => k !== settings.piano)];
+  for (const key of order) {
+    const inst = INSTRUMENTS[key];
+    if (inst.state !== 'ready') continue;
+    let L = inst.layers.find(x => vel >= x.lo && vel <= x.hi);
+    if (!L || !L.ready) L = inst.layers.find(x => x.ready);
+    if (Math.abs(L.nearest[midi] - midi) > 3 && inst.layers[0].ready) L = inst.layers[0];
+    const sm = L.nearest[midi];
+    return { buf: L.bufs.get(sm), rate: Math.pow(2, (midi - sm) / 12),
+             lpf: inst.softLpf === L.name && vel <= 40 ? 1000 : 0, layered: true, gain: inst.gain * (L.gain || 1) };
+  }
+  if (fluid.ready) { const sm = fluid.nearest[midi]; return { buf: fluid.bufs.get(sm), rate: Math.pow(2, (midi - sm) / 12), lpf: 0 }; }
+  return null;
+}
+
+const voices = new Set();
+function playNote(midi, when, dur, vel = 90){
+  if (!(midi >= 0 && midi <= 127)) return;
+  const t = Math.max(when, ctx.currentTime + 0.005);
+  const end = t + Math.max(dur, 0.06);
+  const amp = 0.07 + 0.6 * Math.pow(clamp(vel, 1, 127) / 127, 1.5);
+  const g = ctx.createGain();
+  g.connect(master);
+  const srcs = [];
+  const smp = pickSample(midi, vel);
+  if (smp) {
+    const s = ctx.createBufferSource();
+    s.buffer = smp.buf;
+    s.playbackRate.value = smp.rate;
+    if (smp.lpf) {
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = smp.lpf;
+      s.connect(f); f.connect(g);
+    } else s.connect(g);
+    // 층으로 나뉜 샘플은 녹음 자체에 셈여림이 담겨 있어서 음량 차이를 적당히만 줘요.
+    // (표현 설정의 셈여림 변화가 들리도록 예전보다 폭을 조금 넓혔어요. 보통 세기 80 근처 음량은 그대로예요.)
+    const a = smp.layered ? (0.22 + 0.6 * (vel / 127)) * smp.gain : amp;
+    g.gain.setValueAtTime(a, t);
+    g.gain.setValueAtTime(a, end);
+    g.gain.setTargetAtTime(0, end, 0.12);
+    s.start(t); s.stop(end + 1);
+    srcs.push(s);
+  } else {
+    const f = 440 * Math.pow(2, (midi - 69) / 12);
+    const pk = amp * 0.55;
+    for (const [mul, type, lvl] of [[1, 'triangle', 1], [2, 'sine', 0.3], [3, 'sine', 0.1]]) {
+      const o = ctx.createOscillator(); o.type = type; o.frequency.value = f * mul;
+      const og = ctx.createGain(); og.gain.value = lvl;
+      o.connect(og); og.connect(g); o.start(t); o.stop(end + 0.8); srcs.push(o);
+    }
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(pk, t + 0.006);
+    g.gain.setTargetAtTime(pk * 0.2, t + 0.01, 0.6);
+    g.gain.setTargetAtTime(0, end, 0.09);
+  }
+  const v = { g, srcs };
+  voices.add(v);
+  srcs[0].onended = () => { voices.delete(v); try { g.disconnect(); } catch (e) {} };
+}
+function stopAllVoices(){
+  const now = ctx.currentTime;
+  for (const v of voices) {
+    try {
+      if (v.g.gain.cancelAndHoldAtTime) v.g.gain.cancelAndHoldAtTime(now); else v.g.gain.cancelScheduledValues(now);
+      v.g.gain.setTargetAtTime(0, now, 0.03);
+      v.srcs.forEach(s => s.stop(now + 0.2));
+    } catch (e) {}
+  }
+  voices.clear();
+}
+
+/* ================= 파일 해석: .mxl(zip) ================= */
+function decodeText(u8){
+  if (u8[0] === 0xFF && u8[1] === 0xFE) return new TextDecoder('utf-16le').decode(u8);
+  if (u8[0] === 0xFE && u8[1] === 0xFF) return new TextDecoder('utf-16be').decode(u8);
+  return new TextDecoder('utf-8').decode(u8);
+}
+async function unzipEntries(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('.mxl 압축 파일을 읽을 수 없어요.');
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const entries = new Map();
+  for (let k = 0; k < count; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nlen));
+    entries.set(name, { method, csize, off });
+    p += 46 + nlen + elen + clen;
+  }
+  async function read(name){
+    const e = entries.get(name);
+    const lp = e.off;
+    const start = lp + 30 + dv.getUint16(lp + 26, true) + dv.getUint16(lp + 28, true);
+    const data = u8.subarray(start, start + e.csize);
+    if (e.method === 0) return data;
+    if (e.method !== 8) throw new Error('지원하지 않는 압축 방식이에요.');
+    if (typeof DecompressionStream === 'undefined') throw new Error('이 브라우저는 .mxl 압축 풀기를 지원하지 않아요. 최신 Edge/Chrome을 써 주세요.');
+    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  return { entries, read };
+}
+async function mxlToText(buf){
+  const z = await unzipEntries(buf);
+  let path = null;
+  if (z.entries.has('META-INF/container.xml')) {
+    const c = new DOMParser().parseFromString(decodeText(await z.read('META-INF/container.xml')), 'application/xml');
+    const rf = c.getElementsByTagName('rootfile')[0];
+    if (rf) path = rf.getAttribute('full-path');
+  }
+  if (!path || !z.entries.has(path)) {
+    path = [...z.entries.keys()].find(n => !n.startsWith('META-INF') && /\.(xml|musicxml)$/i.test(n));
+  }
+  if (!path) throw new Error('.mxl 안에서 악보를 찾지 못했어요.');
+  return decodeText(await z.read(path));
+}
+
+/* ================= 파일 해석: MusicXML ================= */
+const kids = (el, name) => { const o = []; for (const c of el.children) if (!name || c.localName === name) o.push(c); return o; };
+const kid = (el, name) => { for (const c of el.children) if (c.localName === name) return c; return null; };
+const txt = (el, name) => { const k = el && kid(el, name); return k ? k.textContent.trim() : null; };
+const STEP_PC = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+const DYN_VEL = { pppp:20, ppp:30, pp:42, p:56, mp:70, mf:82, f:96, ff:110, fff:120, ffff:127, sf:105, sfz:105, fp:96, fz:105, rf:100, rfz:100 };
+
+function parsePart(partEl){
+  let divisions = 1, vel = 80, timeNum = 4, timeDen = 4;
+  const measures = [];
+  measures.staves = 1;   // 2단 악보(피아노)면 1단 = 오른손, 2단 = 왼손
+  for (const mEl of kids(partEl, 'measure')) {
+    const M = { label: mEl.getAttribute('number') || '', notes: [], tempos: [], pedals: [], lenQ: 0, timeNum, timeDen,
+                forward: false, backward: false, times: 2, endingStart: null, endingStop: false };
+    let cur = 0, maxCur = 0, lastStart = 0;
+    const handleSound = (snd, q) => {
+      if (!snd) return;
+      const t = parseFloat(snd.getAttribute('tempo')); if (t > 0) M.tempos.push({ q, bpm: t });
+      const dy = parseFloat(snd.getAttribute('dynamics')); if (dy > 0) vel = clamp(Math.round(dy * 0.9), 1, 127);
+      const dp = snd.getAttribute('damper-pedal');   // yes / no / 0~100
+      if (dp !== null) M.pedals.push({ q, type: (dp === 'yes' || parseFloat(dp) >= 50) ? 'start' : 'stop' });
+    };
+    for (const el of mEl.children) {
+      switch (el.localName) {
+        case 'attributes': {
+          const d = parseFloat(txt(el, 'divisions')); if (d > 0) divisions = d;
+          const stv = parseInt(txt(el, 'staves')); if (stv > measures.staves) measures.staves = stv;
+          const t = kid(el, 'time');
+          if (t) {
+            const b = txt(t, 'beats'), bt = txt(t, 'beat-type');
+            if (b) timeNum = b.split('+').reduce((a, x) => a + (parseInt(x) || 0), 0) || 4;
+            if (bt) timeDen = parseInt(bt) || 4;
+            M.timeNum = timeNum; M.timeDen = timeDen;
+          }
+          break;
+        }
+        case 'note': {
+          if (kid(el, 'grace')) break;
+          const dur = (parseFloat(txt(el, 'duration')) || 0) / divisions;
+          const isChord = !!kid(el, 'chord');
+          const start = isChord ? lastStart : cur;
+          const pitch = kid(el, 'pitch');
+          if (pitch && !kid(el, 'cue')) {
+            const step = (txt(pitch, 'step') || 'C').toUpperCase();
+            const alter = parseFloat(txt(pitch, 'alter') || '0') || 0;
+            const oct = parseInt(txt(pitch, 'octave'));
+            const midi = 12 * (oct + 1) + STEP_PC[step] + Math.round(alter);
+            let tieStart = false, tieStop = false;
+            const ties = kids(el, 'tie');
+            const nt = kid(el, 'notations'); if (nt) ties.push(...kids(nt, 'tied'));
+            for (const t of ties) { const ty = t.getAttribute('type'); if (ty === 'start') tieStart = true; if (ty === 'stop') tieStop = true; }
+            let v = vel; const nd = parseFloat(el.getAttribute('dynamics')); if (nd > 0) v = clamp(Math.round(nd * 0.9), 1, 127);
+            const staff = parseInt(txt(el, 'staff')) || 1;
+            if (Number.isFinite(midi) && dur > 0) M.notes.push({ q: start, d: dur, m: midi, v, tieStart, tieStop, staff });
+          }
+          if (!isChord) { lastStart = cur; cur += dur; }
+          maxCur = Math.max(maxCur, cur, start + dur);
+          break;
+        }
+        case 'backup': cur = Math.max(0, cur - (parseFloat(txt(el, 'duration')) || 0) / divisions); break;
+        case 'forward': cur += (parseFloat(txt(el, 'duration')) || 0) / divisions; maxCur = Math.max(maxCur, cur); break;
+        case 'direction': {
+          const off = (parseFloat(txt(el, 'offset')) || 0) / divisions;
+          const snd = kid(el, 'sound');
+          handleSound(snd, cur + off);
+          for (const pd of el.getElementsByTagName('pedal')) {   // 오른쪽(댐퍼) 페달 표시
+            const ty = pd.getAttribute('type');
+            if (['start', 'stop', 'change', 'resume', 'discontinue'].includes(ty)) M.pedals.push({ q: cur + off, type: ty });
+          }
+          if (!(snd && snd.getAttribute('tempo'))) {
+            const met = el.getElementsByTagName('metronome')[0];
+            if (met) {
+              const pm = parseFloat(txt(met, 'per-minute')), bu = txt(met, 'beat-unit');
+              if (pm > 0 && bu) {
+                let qv = { whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25 }[bu] || 1;
+                if (kid(met, 'beat-unit-dot')) qv *= 1.5;
+                M.tempos.push({ q: cur + off, bpm: pm * qv });
+              }
+            }
+          }
+          const dyn = el.getElementsByTagName('dynamics')[0];
+          if (dyn && !(snd && snd.getAttribute('dynamics'))) {
+            const k = dyn.firstElementChild; if (k && DYN_VEL[k.localName]) vel = DYN_VEL[k.localName];
+          }
+          break;
+        }
+        case 'sound': handleSound(el, cur); break;
+        case 'barline': {
+          const rep = kid(el, 'repeat');
+          if (rep) {
+            const dir = rep.getAttribute('direction');
+            if (dir === 'forward') M.forward = true;
+            if (dir === 'backward') { M.backward = true; const tm = parseInt(rep.getAttribute('times')); if (tm > 1) M.times = tm; }
+          }
+          const end = kid(el, 'ending');
+          if (end) {
+            const ty = end.getAttribute('type');
+            if (ty === 'start') M.endingStart = ((end.getAttribute('number') || '1').match(/\d+/g) || ['1']).map(Number);
+            else M.endingStop = true;
+          }
+          break;
+        }
+      }
+    }
+    M.lenQ = maxCur > 0 ? maxCur : timeNum * 4 / timeDen;
+    measures.push(M);
+  }
+  // 1·2번 괄호가 걸친 마디마다 번호 표시
+  let curEnd = null;
+  for (const M of measures) {
+    if (M.endingStart) curEnd = M.endingStart;
+    M.endingNums = curEnd;
+    if (M.endingStop) curEnd = null;
+  }
+  return measures;
+}
+
+function playOrder(meas){
+  const order = [];
+  let i = 0, start = 0, pass = 1, pendingReset = false, guard = 0;
+  const jumps = new Map();
+  while (i < meas.length && guard++ < 20000) {
+    const M = meas[i];
+    if (M.forward && start !== i) { start = i; pass = 1; pendingReset = false; }
+    if (pendingReset && !M.endingNums) { pass = 1; pendingReset = false; }
+    if (M.endingNums && !M.endingNums.includes(pass)) { i++; continue; }
+    order.push(i);
+    if (M.backward) {
+      const done = jumps.get(i) || 0;
+      if (done < M.times - 1) { jumps.set(i, done + 1); pass++; i = start; continue; }
+      start = i + 1; pendingReset = true;
+    }
+    i++;
+  }
+  return order;
+}
+
+function makeTempoMap(events){ // events: [{x, bpm}] x = 4분음표 단위
+  events.sort((a, b) => a.x - b.x);
+  const segs = [{ x: 0, sec: 0, bpm: 120 }];
+  for (const e of events) {
+    const last = segs[segs.length - 1];
+    if (e.x <= last.x + 1e-9) { last.bpm = e.bpm; continue; }
+    segs.push({ x: e.x, sec: last.sec + (e.x - last.x) * 60 / last.bpm, bpm: e.bpm });
+  }
+  return x => {
+    let lo = 0, hi = segs.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (segs[m].x <= x) lo = m; else hi = m - 1; }
+    const s = segs[lo];
+    return s.sec + (x - s.x) * 60 / s.bpm;
+  };
+}
+
+function parseMusicXML(text){
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('MusicXML 파일을 읽을 수 없어요 (XML 형식 오류).');
+  const root = doc.documentElement;
+  if (root.localName === 'score-timewise') throw new Error('score-timewise 형식은 지원하지 않아요. 악보 프로그램에서 MusicXML로 다시 내보내 주세요.');
+  if (root.localName !== 'score-partwise') throw new Error('MusicXML 악보 파일이 아니에요.');
+  const title = txt(kid(root, 'work'), 'work-title') || txt(root, 'movement-title') || '';
+  const parts = kids(root, 'part').map(parsePart);
+  if (!parts.length || !parts[0].length) throw new Error('악보에 마디가 없어요.');
+  const main = parts[0];
+  const order = playOrder(main);
+  const lenQ = main.map((M, i) => Math.max(...parts.map(p => p[i] ? p[i].lenQ : 0)));
+  const mStart = []; let q = 0;
+  for (const i of order) { mStart.push(q); q += lenQ[i]; }
+  const totalQ = q;
+
+  const tempoEv = [];
+  parts.forEach(p => order.forEach((i, k) => { if (p[i]) for (const t of p[i].tempos) tempoEv.push({ x: mStart[k] + t.q, bpm: t.bpm }); }));
+  const toSec = makeTempoMap(tempoEv);
+
+  const qNotes = [];
+  let hasPedal = false;
+  for (const p of parts) {
+    const open = new Map(), partNotes = [], pedEv = [];
+    order.forEach((i, k) => {
+      if (!p[i]) return;
+      for (const n of p[i].notes) {
+        const absQ = mStart[k] + n.q;
+        if (n.tieStop) {
+          const o = open.get(n.m);
+          if (o && Math.abs(o.q + o.d - absQ) < 0.02) { o.d += n.d; if (!n.tieStart) open.delete(n.m); continue; }
+        }
+        const note = { q: absQ, d: n.d, m: n.m, v: n.v, hand: p.staves >= 2 ? (n.staff === 1 ? 'R' : 'L') : undefined };
+        partNotes.push(note);
+        if (n.tieStart) open.set(n.m, note); else open.delete(n.m);
+      }
+      for (const e of p[i].pedals) {
+        const x = mStart[k] + e.q;
+        if (e.type === 'change') pedEv.push({ x, down: false }, { x, down: true });   // 같은 순간 뗐다 밟기
+        else pedEv.push({ x, down: e.type === 'start' || e.type === 'resume' });
+      }
+    });
+    if (pedEv.length) hasPedal = true;
+    applyPedal(partNotes, pedEv, totalQ);
+    qNotes.push(...partNotes);
+  }
+  const notes = qNotes.map(n => {
+    const t = toSec(n.q);
+    return { t, d: Math.max(0.03, toSec(n.q + n.d) - t), dp: Math.max(0.03, toSec(n.q + n.dp) - t), m: n.m, v: n.v, hand: n.hand };
+  }).sort((a, b) => a.t - b.t);
+  const measures = order.map((i, k) => ({
+    label: main[i].label || String(k + 1),
+    start: toSec(mStart[k]), end: toSec(mStart[k] + lenQ[i]), beats: main[i].timeNum
+  }));
+  return { title, notes, measures, duration: toSec(totalQ), repeats: order.length > main.length, hasPedal };
+}
+
+// 페달을 밟은 동안 손을 뗀 음은 페달을 뗄 때까지 울려요. 같은 음을 다시 치면 거기서 끊어요.
+// notes: [{q, d}] → 각 음에 dp(페달 반영 길이)를 넣어요.  evs: [{x, down}]
+function applyPedal(notes, evs, endX){
+  notes.forEach(n => n.dp = n.d);
+  if (!evs.length) return;
+  evs = evs.map((e, i) => ({ ...e, i })).sort((a, b) => a.x - b.x || a.i - b.i);
+  const onsets = new Map();
+  for (const n of notes) { if (!onsets.has(n.m)) onsets.set(n.m, []); onsets.get(n.m).push(n.q); }
+  for (const list of onsets.values()) list.sort((a, b) => a - b);
+  for (const n of notes) {
+    const end = n.q + n.d;
+    const i = lowerBound(evs, end - 1e-6, e => e.x) - 1;     // 손을 떼기 직전의 페달 상태
+    if (i < 0 || !evs[i].down) continue;
+    let j = i + 1;
+    while (j < evs.length && evs[j].down) j++;
+    let rel = j < evs.length ? evs[j].x : endX;
+    const ons = onsets.get(n.m);
+    const nxt = ons[lowerBound(ons, n.q + 1e-6, x => x)];
+    if (nxt !== undefined) rel = Math.min(rel, nxt);
+    n.dp = Math.max(n.d, rel - n.q);
+  }
+}
+
+/* ================= 파일 해석: MIDI ================= */
+function parseMIDI(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  const str = (o, n) => String.fromCharCode(...u8.subarray(o, o + n));
+  if (str(0, 4) !== 'MThd') throw new Error('MIDI 파일이 아니에요.');
+  const hlen = dv.getUint32(4), ntrks = dv.getUint16(10), division = dv.getUint16(12);
+  let tpq = 480, smpte = 0;
+  if (division & 0x8000) { smpte = (256 - (division >> 8)) * (division & 0xff); tpq = smpte / 2; } else tpq = division || 480;
+  let p = 8 + hlen;
+  const ev = [], tempos = [], tsigs = [];
+  let seq = 0;
+  const readVar = () => { let v = 0, b; do { b = u8[p++]; v = (v << 7) | (b & 0x7f); } while ((b & 0x80) && p < u8.length); return v; };
+  for (let tr = 0; tr < ntrks && p + 8 <= u8.length;) {
+    const id = str(p, 4), len = dv.getUint32(p + 4); p += 8;
+    const end = Math.min(p + len, u8.length);
+    if (id !== 'MTrk') { p = end; continue; }
+    tr++;
+    let tick = 0, status = 0;
+    while (p < end) {
+      tick += readVar();
+      let st = u8[p];
+      if (st >= 0x80) { p++; if (st < 0xF0) status = st; }
+      else { if (!status) break; st = status; }
+      if (st === 0xFF) {
+        const type = u8[p++]; const l = readVar();
+        if (type === 0x51 && l >= 3) tempos.push({ tick, uspq: (u8[p] << 16) | (u8[p + 1] << 8) | u8[p + 2] });
+        else if (type === 0x58 && l >= 2) tsigs.push({ tick, num: u8[p], den: Math.pow(2, u8[p + 1]) });
+        p += l;
+        if (type === 0x2F) break;
+      } else if (st === 0xF0 || st === 0xF7) {
+        p += readVar();
+      } else {
+        const type = st >> 4, ch = st & 15;
+        const d1 = u8[p++]; let d2 = 0;
+        if (type !== 0xC && type !== 0xD) d2 = u8[p++];
+        if (type === 0x9 && d2 > 0) ev.push({ tick, k: 2, ch, n: d1, v: d2, s: seq++, tr });
+        else if (type === 0x8 || type === 0x9) ev.push({ tick, k: 0, ch, n: d1, s: seq++ });
+        else if (type === 0xB && d1 === 64) ev.push({ tick, k: 1, ch, on: d2 >= 64, s: seq++ });
+      }
+    }
+    p = end;
+  }
+
+  // 음 짝짓기 (+ 서스테인 페달 반영, 9번 채널 드럼은 제외)
+  ev.sort((a, b) => a.tick - b.tick || a.k - b.k || a.s - b.s);
+  const open = new Map(), pedal = Array(16).fill(false), sus = Array.from({ length: 16 }, () => new Map());
+  const raw = [];
+  // et: 페달까지 반영해 소리가 끝나는 때,  off: 건반에서 손을 뗀 때(페달 끔일 때 사용)
+  const finish = (o, tick) => {
+    const et = Math.max(tick, o.st + 1);
+    raw.push({ st: o.st, et, off: Math.min(et, Math.max(o.off ?? et, o.st + 1)), n: o.n, v: o.v, tr: o.tr });
+  };
+  let hasPedal = false;
+  let lastTick = 0;
+  for (const e of ev) {
+    lastTick = Math.max(lastTick, e.tick);
+    if (e.ch === 9) continue;
+    if (e.k === 2) {
+      const s = sus[e.ch].get(e.n);
+      if (s) { s.forEach(o => finish(o, e.tick)); sus[e.ch].delete(e.n); }
+      const key = e.ch * 128 + e.n;
+      if (!open.has(key)) open.set(key, []);
+      open.get(key).push({ st: e.tick, n: e.n, v: e.v, tr: e.tr });
+    } else if (e.k === 0) {
+      const arr = open.get(e.ch * 128 + e.n);
+      if (arr && arr.length) {
+        const o = arr.shift();
+        o.off = e.tick;
+        if (pedal[e.ch]) { const m = sus[e.ch]; if (!m.has(e.n)) m.set(e.n, []); m.get(e.n).push(o); }
+        else finish(o, e.tick);
+      }
+    } else {
+      pedal[e.ch] = e.on;
+      if (e.on) hasPedal = true;
+      if (!e.on) { for (const list of sus[e.ch].values()) list.forEach(o => finish(o, e.tick)); sus[e.ch].clear(); }
+    }
+  }
+  for (const arr of open.values()) arr.forEach(o => finish(o, lastTick));
+  for (const m of sus) for (const list of m.values()) list.forEach(o => finish(o, lastTick));
+
+  // 음이 든 트랙이 딱 2개면 평균 음높이가 높은 쪽을 오른손으로 봐요. 아니면 표현 계산 때 가운데 도(C4)로 나눠요.
+  const handOfTrack = {};
+  const trStat = {};
+  for (const r of raw) { const s = trStat[r.tr] || (trStat[r.tr] = { sum: 0, n: 0 }); s.sum += r.n; s.n++; }
+  const noteTracks = Object.keys(trStat);
+  if (noteTracks.length === 2) {
+    const [a, b] = noteTracks.sort((x, y) => trStat[y].sum / trStat[y].n - trStat[x].sum / trStat[x].n);
+    handOfTrack[a] = 'R'; handOfTrack[b] = 'L';
+  }
+
+  // 박자 → 초 변환
+  let toSec;
+  if (smpte) toSec = tick => tick / smpte;
+  else {
+    const f = makeTempoMap(tempos.map(t => ({ x: t.tick / tpq, bpm: 60000000 / t.uspq })));
+    toSec = tick => f(tick / tpq);
+  }
+  const notes = raw.map(r => {
+    const t = toSec(r.st);
+    return { t, d: Math.max(0.03, toSec(r.off) - t), dp: Math.max(0.03, toSec(r.et) - t), m: r.n, v: r.v, hand: handOfTrack[r.tr] };
+  }).sort((a, b) => a.t - b.t);
+  const endTick = raw.reduce((a, r) => Math.max(a, r.et), 0);
+
+  // 마디 나누기
+  tsigs.sort((a, b) => a.tick - b.tick);
+  const measures = [];
+  let tick = 0, ti = 0, num = 4, den = 4;
+  while ((tick < endTick - 1 || !measures.length) && measures.length < 20000) {
+    while (ti < tsigs.length && tsigs[ti].tick <= tick) { num = tsigs[ti].num || 4; den = tsigs[ti].den || 4; ti++; }
+    const len = Math.max(1, Math.round(num * tpq * 4 / den));
+    measures.push({ label: String(measures.length + 1), start: toSec(tick), end: toSec(tick + len), beats: num });
+    tick += len;
+  }
+  const duration = notes.reduce((a, n) => Math.max(a, n.t + n.d), 0);
+  return { title: '', notes, measures, duration, hasPedal };
+}
+
+/* ================= 파일 플레이어 ================= */
+/* ================= 표현 (기계 느낌 빼기) =================
+   악보 시간(song time)은 그대로 두고, 연주할 때만 바꿔요.
+   - 셈여림: 음마다 세기(vel)에 곱하는 값
+   - 늦추기: 악보 시간 → 연주 시간 변환(warp). 마디 번호 표시는 악보 시간 기준이라 그대로 맞아요.
+   - 타이밍 흩뜨리기·화음 굴리기: 음마다 실제 시간에 아주 조금 더하거나 빼요. */
+const EXPR_ITEMS = [
+  { key: 'melody',    name: '멜로디 강조',       desc: '가장 높은 성부를 반주보다 크게' },
+  { key: 'phraseDyn', name: '프레이즈 셈여림',   desc: '선율이 올라가면 점점 세게, 내려가면 여리게' },
+  { key: 'rit',       name: '프레이즈 끝 늦추기', desc: '프레이즈 마지막 마디를 살짝 리타르단도' },
+  { key: 'finalRit',  name: '곡 끝 늦추기',      desc: '마지막 두 마디를 점점 느리게' },
+  { key: 'timeJit',   name: '타이밍 흩뜨리기',   desc: '음마다 아주 조금씩 앞뒤로 (최대 ±28ms)' },
+  { key: 'velJit',    name: '세기 흩뜨리기',     desc: '음마다 세기를 아주 조금씩 다르게' },
+  { key: 'roll',      name: '화음 굴리기',       desc: '3음 이상 동시에 치는 음을 아래에서 위로 살짝 시차' },
+  { key: 'downbeat',  name: '강박 강조',         desc: '마디 첫 박을 조금 세게' },
+  { key: 'balance',   name: '왼손/오른손 균형',   desc: '왼쪽으로 밀면 왼손이, 오른쪽으로 밀면 오른손이 커져요', bipolar: true },
+];
+const EXPR_DEFAULT = {
+  phraseLen: 4,
+  melody: { on: false, amt: 40 }, phraseDyn: { on: false, amt: 40 }, rit: { on: false, amt: 40 }, finalRit: { on: false, amt: 50 },
+  timeJit: { on: false, amt: 20 }, velJit: { on: false, amt: 20 }, roll: { on: false, amt: 20 }, downbeat: { on: false, amt: 25 },
+  balance: { on: false, amt: 15 },
+};
+const P = (on, amt) => ({ on, amt });
+const PRESETS = [
+  { id: 'machine', name: '기계처럼', desc: '모든 표현을 끄고 악보에 적힌 그대로', values: {
+      phraseLen: 4, melody: P(false, 40), phraseDyn: P(false, 40), rit: P(false, 40), finalRit: P(false, 50),
+      timeJit: P(false, 20), velJit: P(false, 20), roll: P(false, 20), downbeat: P(false, 25), balance: P(false, 15) } },
+  { id: 'plain', name: '담백하게', desc: '선율만 조금 앞세우고, 흔들림·늦추기는 아주 조금', values: {
+      phraseLen: 4, melody: P(true, 30), phraseDyn: P(true, 20), rit: P(true, 15), finalRit: P(true, 35),
+      timeJit: P(true, 8), velJit: P(true, 12), roll: P(false, 10), downbeat: P(true, 15), balance: P(true, 10) } },
+  { id: 'rich', name: '감정 풍부하게', desc: '셈여림 폭을 크게, 프레이즈 끝마다 숨 쉬듯 늦추기', values: {
+      phraseLen: 4, melody: P(true, 60), phraseDyn: P(true, 70), rit: P(true, 60), finalRit: P(true, 80),
+      timeJit: P(true, 25), velJit: P(true, 30), roll: P(true, 35), downbeat: P(true, 30), balance: P(true, 20) } },
+  { id: 'cho', name: '조성진 느낌', pianist: true,
+    desc: '평론에서 흔히 "정제되고 우아한 음색, 절제된 루바토"로 묘사되는 인상 → 선율은 노래하듯, 흔들림과 늦추기는 절제',
+    values: {
+      phraseLen: 4, melody: P(true, 55), phraseDyn: P(true, 45), rit: P(true, 35), finalRit: P(true, 55),
+      timeJit: P(true, 10), velJit: P(true, 12), roll: P(true, 15), downbeat: P(true, 18), balance: P(true, 15) } },
+  { id: 'lim', name: '임윤찬 느낌', pianist: true,
+    desc: '평론에서 흔히 "강렬하고 대담한 셈여림 대비, 몰입감 있는 긴 호흡"으로 묘사되는 인상 → 셈여림 폭과 늦추기를 크게, 프레이즈는 길게',
+    values: {
+      phraseLen: 8, melody: P(true, 65), phraseDyn: P(true, 85), rit: P(true, 60), finalRit: P(true, 85),
+      timeJit: P(true, 22), velJit: P(true, 28), roll: P(true, 25), downbeat: P(true, 40), balance: P(true, 10) } },
+];
+function loadExpr(){
+  const saved = JSON.parse(localStorage.getItem('pianoApp.expr') || '{}');
+  const e = JSON.parse(JSON.stringify(EXPR_DEFAULT));
+  if ([2, 4, 8].includes(saved.phraseLen)) e.phraseLen = saved.phraseLen;
+  for (const it of EXPR_ITEMS) if (saved[it.key]) {
+    e[it.key].on = !!saved[it.key].on;
+    const a = +saved[it.key].amt; if (Number.isFinite(a)) e[it.key].amt = clamp(a, it.bipolar ? -100 : 0, 100);
+  }
+  return e;
+}
+const expr = loadExpr();
+
+// 곡을 열 때 한 번: 음마다 표현에 필요한 정보를 붙여 둬요.
+function analyzeSong(song){
+  const N = song.notes;
+  let seed = 20251205;   // 같은 곡은 매번 같은 "흔들림"이 나오게 고정된 난수
+  const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 * 2 - 1; };
+  const ms = song.measures;
+  let activeList = [];
+  for (let i = 0; i < N.length;) {
+    let j = i; while (j + 1 < N.length && N[j + 1].t - N[i].t < 0.03) j++;
+    const t0 = N[i].t;
+    const grp = N.slice(i, j + 1).sort((a, b) => a.m - b.m);
+    // 이미 울리고 있는 음(앞에서 쳐서 아직 안 끝난 음) 중 가장 높은 음
+    activeList = activeList.filter(a => a.t + a.d > t0 + 0.03);
+    const heldMax = activeList.reduce((mx, a) => Math.max(mx, a.m), -1);
+    grp.forEach((n, k) => {
+      n.rank = k; n.csize = grp.length;
+      n.top = (k === grp.length - 1) && n.m >= heldMax;   // 맨 위 성부(멜로디)로 보기
+      if (!n.hand) n.hand = n.m < 60 ? 'L' : 'R';
+      const mi = clamp(lowerBound(ms, n.t + 0.03, m => m.start) - 1, 0, ms.length - 1);
+      n.mi = mi;
+      n.down = Math.abs(n.t - ms[mi].start) < 0.03;
+      n.rT = rnd(); n.rV = rnd();
+    });
+    activeList.push(...grp);
+    i = j + 1;
+  }
+  song.tops = N.filter(n => n.top);
+  // 선율 높낮이를 부드럽게 (앞뒤 2음씩 평균)
+  const tp = song.tops;
+  tp.forEach((n, k) => {
+    let s = 0, c = 0;
+    for (let d = -2; d <= 2; d++) { const x = tp[k + d]; if (x) { s += x.m; c++; } }
+    n.smooth = s / c;
+  });
+}
+// 프레이즈 길이에 따라 다시 계산: 음마다 "선율이 프레이즈 평균보다 얼마나 높은가"(-1~1)
+function computePhraseDyn(song){
+  const PL = expr.phraseLen, tp = song.tops;
+  const stat = new Map();
+  for (const n of tp) {
+    const ph = Math.floor(n.mi / PL);
+    const s = stat.get(ph) || { sum: 0, c: 0, lo: 999, hi: -1 };
+    s.sum += n.smooth; s.c++; s.lo = Math.min(s.lo, n.smooth); s.hi = Math.max(s.hi, n.smooth);
+    stat.set(ph, s);
+  }
+  for (const n of song.notes) {
+    const k = lowerBound(tp, n.t + 0.031, x => x.t) - 1;
+    if (k < 0) { n.mdev = 0; continue; }
+    const s = stat.get(Math.floor(tp[k].mi / PL));
+    const half = Math.max(4, (s.hi - s.lo) / 2);
+    n.mdev = clamp((tp[k].smooth - s.sum / s.c) / half, -1, 1);
+  }
+}
+// 늦추기: 악보 0.02초마다 "얼마나 느리게"(f ≥ 1)를 쌓아서 연주 시간표를 만들어요.
+function buildWarp(song){
+  const h = 0.02, ms = song.measures, PL = expr.phraseLen;
+  const n = Math.ceil((song.duration + 2) / h) + 1;
+  const W = new Float64Array(n);
+  const rit = expr.rit.on ? expr.rit.amt / 100 * 0.45 : 0;        // 최대 45% 느려짐
+  const fin = expr.finalRit.on ? expr.finalRit.amt / 100 * 0.9 : 0; // 최대 90% 느려짐
+  const finStart = ms[Math.max(0, ms.length - 2)].start, finEnd = Math.max(song.duration, finStart + 0.01);
+  let k = 0;
+  for (let i = 1; i < n; i++) {
+    const t = (i - 0.5) * h;
+    while (k + 1 < ms.length && ms[k + 1].start <= t) k++;
+    let f = 1;
+    if (rit && (k + 1) % PL === 0 && k < ms.length - 2 && t < ms[k].end) {
+      const x = (t - ms[k].start) / Math.max(1e-6, ms[k].end - ms[k].start);
+      f = 1 + rit * x * x;
+    }
+    if (fin && t >= finStart) {
+      const x = clamp((t - finStart) / (finEnd - finStart), 0, 1);
+      f = Math.max(f, 1 + fin * x * x);
+    }
+    W[i] = W[i - 1] + f * h;
+  }
+  song.W = W; song.h = h;
+}
+function warp(t){
+  const s = player.song; if (!s || !s.W) return t;
+  const W = s.W, x = t / s.h, i = Math.floor(x);
+  if (i < 0) return t;
+  if (i >= W.length - 1) return W[W.length - 1] + (t - (W.length - 1) * s.h);
+  return W[i] + (W[i + 1] - W[i]) * (x - i);
+}
+function unwarp(y){
+  const s = player.song; if (!s || !s.W) return y;
+  const W = s.W, last = W.length - 1;
+  if (y >= W[last]) return last * s.h + (y - W[last]);
+  let lo = 0, hi = last;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (W[m] <= y) lo = m; else hi = m; }
+  return (lo + (y - W[lo]) / Math.max(1e-9, W[hi] - W[lo])) * s.h;
+}
+function exprVel(n){
+  const E = expr;
+  let f = 1;
+  if (E.melody.on)    f *= n.top ? 1 + 0.32 * E.melody.amt / 100 : 1 - 0.18 * E.melody.amt / 100;
+  if (E.phraseDyn.on) f *= 1 + 0.3 * (E.phraseDyn.amt / 100) * (n.mdev || 0);
+  if (E.downbeat.on && n.down) f *= 1 + 0.18 * E.downbeat.amt / 100;
+  if (E.velJit.on)    f *= 1 + 0.15 * (E.velJit.amt / 100) * n.rV;
+  if (E.balance.on)   { const b = E.balance.amt / 100; f *= n.hand === 'R' ? 1 + 0.3 * b : 1 - 0.3 * b; }
+  return clamp(Math.round(n.v * f), 1, 127);
+}
+function exprOffset(n){
+  let o = 0;
+  if (expr.timeJit.on) o += n.rT * 0.028 * expr.timeJit.amt / 100;
+  if (expr.roll.on && n.csize >= 3) o += n.rank * 0.022 * expr.roll.amt / 100;
+  return o;
+}
+// 설정이 바뀌면: 지금 위치(악보 시간)를 기억해 두고 → 다시 계산 → 같은 위치에서 이어서 연주
+function exprChanged(){
+  localStorage.setItem('pianoApp.expr', JSON.stringify(expr));
+  const s = player.song;
+  if (!s) return;
+  const pos = songPos();
+  computePhraseDyn(s);
+  buildWarp(s);
+  if (player.playing) reanchor(pos);
+  else renderPos(true);
+}
+
+const player = { song: null, playing: false, pos: 0, anchorPos: 0, anchorW: 0, anchorCtx: 0, rate: 1, idx: 0, timer: null, seeking: false };
+// 지금 악보 시간: 기준점 이후 흐른 실제 시간 × 빠르기만큼 "연주 시간"이 지났고, 그걸 악보 시간으로 되돌려요.
+const songPos = () => player.playing ? unwarp(player.anchorW + (ctx.currentTime - player.anchorCtx) * player.rate) : player.pos;
+function reanchor(pos, ctxTime = ctx.currentTime){
+  player.anchorPos = pos; player.anchorW = warp(pos); player.anchorCtx = ctxTime;
+}
+
+function schedule(){
+  const s = player.song;
+  const horizon = songPos() + 0.3 * player.rate;
+  while (player.idx < s.notes.length && s.notes[player.idx].t < horizon) {
+    const n = s.notes[player.idx++];
+    const len = settings.pedal ? (n.dp ?? n.d) : n.d;
+    const w0 = warp(n.t);
+    const when = player.anchorCtx + (w0 - player.anchorW) / player.rate + exprOffset(n);
+    playNote(n.m, when, (warp(n.t + len) - w0) / player.rate, exprVel(n));
+  }
+}
+async function play(){
+  if (!player.song || player.playing) return;
+  stopProgression();
+  await ctx.resume();
+  if (player.pos >= player.song.duration) player.pos = 0;
+  reanchor(player.pos, ctx.currentTime + 0.08);
+  player.idx = lowerBound(player.song.notes, player.pos - 0.001, n => n.t);
+  player.playing = true;
+  schedule();
+  player.timer = setInterval(schedule, 40);
+  updateButtons();
+}
+function pause(){
+  if (!player.playing) return;
+  player.pos = Math.max(0, songPos());
+  player.playing = false;
+  clearInterval(player.timer);
+  stopAllVoices();
+  updateButtons();
+}
+function stopPlayer(){ pause(); player.pos = 0; renderPos(true); }
+function seekTo(sec){
+  if (!player.song) return;
+  const was = player.playing;
+  if (was) pause();
+  player.pos = clamp(sec, 0, player.song.duration);
+  renderPos(true);
+  if (was) play();
+}
+function setRate(r){
+  r = clamp(Math.round(r * 100) / 100, 0.5, 1.5);
+  if (player.playing) reanchor(songPos());
+  player.rate = r;
+  const sl = $('#rateSlider');
+  sl.value = r;
+  sl.style.setProperty('--p', ((r - 0.5) / 1 * 100) + '%');
+  $('#rateVal').textContent = r.toFixed(2) + '×';
+}
+function currentMeasureIndex(pos){
+  const ms = player.song.measures;
+  return clamp(lowerBound(ms, pos + 1e-6, m => m.start) - 1, 0, ms.length - 1);
+}
+function jumpMeasure(delta){
+  if (!player.song) return;
+  const ms = player.song.measures;
+  const i = clamp(currentMeasureIndex(songPos()) + delta, 0, ms.length - 1);
+  seekTo(ms[i].start + 0.001);
+}
+function updateButtons(){
+  const has = !!player.song;
+  ['#playBtn', '#stopBtn', '#prevBtn', '#nextBtn', '#seek'].forEach(s => $(s).disabled = !has);
+  $('#playBtn').textContent = player.playing ? '⏸ 일시정지' : '▶ 재생';
+}
+
+let lastShown = { m: -1, beat: -1 };
+function renderPos(force){
+  const s = player.song;
+  if (!s) return;
+  let pos = player.seeking ? player.seekPreview : songPos();
+  if (player.playing && pos >= s.duration + 0.8) { pause(); player.pos = 0; pos = 0; force = true; }
+  pos = clamp(pos, 0, s.duration);
+  const mi = currentMeasureIndex(pos);
+  const M = s.measures[mi];
+  const beats = clamp(M.beats || 4, 1, 16);
+  const beat = clamp(Math.floor((pos - M.start) / Math.max(1e-6, M.end - M.start) * beats), 0, beats - 1);
+  if (force || mi !== lastShown.m || beat !== lastShown.beat) {
+    if (force || mi !== lastShown.m) {
+      $('#mNum').textContent = M.label;
+      $('#mTotal').textContent = `${mi + 1}번째 / 전체 ${s.measures.length}마디`;
+      $('#beatDots').innerHTML = '<span class="dot"></span>'.repeat(beats);
+    }
+    $('#beatDots').querySelectorAll('.dot').forEach((d, k) => d.classList.toggle('on', k === beat && (player.playing || pos > 0)));
+    lastShown = { m: mi, beat };
+  }
+  if (!player.seeking) {
+    const pct = s.duration ? pos / s.duration * 100 : 0;
+    $('#seek').value = Math.round(pct * 10);
+    $('#seek').style.setProperty('--p', pct + '%');
+  }
+  // 시간 표시는 실제로 걸리는 시간(늦추기·빠르기 반영)
+  const cur = fmtTime(warp(pos) / player.rate), tot = fmtTime(warp(s.duration) / player.rate);
+  if ($('#tCur').textContent !== cur) $('#tCur').textContent = cur;
+  if ($('#tTot').textContent !== tot) $('#tTot').textContent = tot;
+}
+function loop(){ renderPos(false); renderProgression(); requestAnimationFrame(loop); }
+
+function loadSong(song, filename){
+  stopPlayer();
+  analyzeSong(song);
+  computePhraseDyn(song);
+  buildWarp(song);
+  player.song = song; player.pos = 0;
+  const name = song.title ? `${song.title} (${filename})` : filename;
+  $('#fileInfo').className = 'fileinfo';
+  $('#fileInfo').innerHTML = '';
+  const b = document.createElement('b'); b.textContent = name;
+  $('#fileInfo').append(b, document.createTextNode(` · ${song.measures.length}마디 · ${fmtTime(song.duration)}`
+    + (song.repeats ? ' · 도돌이표 반영' : '') + (song.hasPedal ? ' · 페달 표시 있음' : '')));
+  $('#tTot').textContent = fmtTime(song.duration);
+  lastShown = { m: -1, beat: -1 };
+  updateButtons();
+  renderPos(true);
+}
+async function openFile(file){
+  if (!file) return;
+  const info = $('#fileInfo');
+  try {
+    info.className = 'fileinfo'; info.textContent = '불러오는 중…';
+    stopPlayer();
+    const buf = await file.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    let song;
+    if (u8[0] === 0x4D && u8[1] === 0x54 && u8[2] === 0x68 && u8[3] === 0x64) song = parseMIDI(buf);
+    else if (u8[0] === 0x50 && u8[1] === 0x4B) song = parseMusicXML(await mxlToText(buf));
+    else song = parseMusicXML(decodeText(u8));
+    if (!song.notes.length) throw new Error('재생할 음표가 없어요.');
+    loadSong(song, file.name);
+  } catch (e) {
+    console.error(e);
+    info.className = 'fileinfo err';
+    info.textContent = '❌ ' + (e && e.message ? e.message : '파일을 읽지 못했어요.');
+  }
+}
+
+/* ================= 코드 진행 분석 ================= */
+const PC_OF = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+const QUAL = {};
+const addQ = (names, iv) => names.split(' ').forEach(n => QUAL[n === '_' ? '' : n] = iv);
+addQ('_ M maj major', [0,4,7]);
+addQ('m min - minor', [0,3,7]);
+addQ('dim ° o', [0,3,6]);
+addQ('aug + #5', [0,4,8]);
+addQ('sus4 sus', [0,5,7]);
+addQ('sus2', [0,2,7]);
+addQ('5', [0,7]);
+addQ('6 M6 maj6', [0,4,7,9]);
+addQ('m6 min6 -6', [0,3,7,9]);
+addQ('69 add6add9', [0,4,7,9,14]);
+addQ('7 dom7', [0,4,7,10]);
+addQ('maj7 M7 Maj7 Δ Δ7 ma7 j7', [0,4,7,11]);
+addQ('m7 min7 -7 mi7', [0,3,7,10]);
+addQ('mM7 mmaj7 mMaj7 minmaj7 -maj7 -M7', [0,3,7,11]);
+addQ('m7b5 m7-5 ø ø7 min7b5 -7b5', [0,3,6,10]);
+addQ('dim7 °7 o7', [0,3,6,9]);
+addQ('aug7 +7 7#5 7+5 7aug', [0,4,8,10]);
+addQ('7sus4 7sus sus47', [0,5,7,10]);
+addQ('9 dom9', [0,4,7,10,14]);
+addQ('maj9 M9 Δ9', [0,4,7,11,14]);
+addQ('m9 min9 -9', [0,3,7,10,14]);
+addQ('add9 add2', [0,4,7,14]);
+addQ('madd9 madd2', [0,3,7,14]);
+addQ('7b9 7-9', [0,4,7,10,13]);
+addQ('7#9 7+9', [0,4,7,10,15]);
+addQ('7b5 7-5', [0,4,6,10]);
+addQ('11', [0,7,10,14,17]);
+addQ('m11 min11 -11', [0,3,7,10,14,17]);
+addQ('13', [0,4,10,14,21]);
+addQ('maj13 M13', [0,4,11,14,21]);
+addQ('m13', [0,3,10,14,21]);
+
+function accOf(a){ return a === '#' ? 1 : a === 'b' ? -1 : 0; }
+function parseChord(tok){
+  let s = tok.replace(/♯/g, '#').replace(/♭/g, 'b').replace(/[()\s]/g, '').replace('6/9', '69');
+  let bass = null;
+  const sl = s.lastIndexOf('/');
+  if (sl > 0) {
+    const bm = s.slice(sl + 1).match(/^([A-Ga-g])([#b]?)$/);
+    if (!bm) return null;
+    bass = (PC_OF[bm[1].toUpperCase()] + accOf(bm[2]) + 12) % 12;
+    s = s.slice(0, sl);
+  }
+  const m = s.match(/^([A-Ga-g])([#b]?)(.*)$/);
+  if (!m) return null;
+  const root = (PC_OF[m[1].toUpperCase()] + accOf(m[2]) + 12) % 12;
+  const iv = QUAL[m[3]];
+  if (!iv) return null;
+  return { root, bass: bass === null ? root : bass, slash: bass !== null && bass !== root, iv };
+}
+function features(iv){
+  const s = new Set(iv.map(x => x % 12));
+  return {
+    maj: s.has(4), min: s.has(3) && !s.has(4),
+    dim: s.has(3) && s.has(6) && !s.has(7), aug: s.has(4) && s.has(8) && !s.has(7),
+    m7: s.has(10), M7: s.has(11), d7: s.has(3) && s.has(6) && s.has(9) && !s.has(7) && !s.has(10),
+    sus: !s.has(3) && !s.has(4)
+  };
+}
+const qualCode = f => f.dim ? 'd' : f.aug ? 'a' : f.min ? 'm' : f.maj ? 'M' : 's';
+
+const MAJ_ROMAN = ['I','♭II','II','♭III','III','IV','♯IV','V','♭VI','VI','♭VII','VII'];
+const MIN_ROMAN = ['I','♭II','II','III','♯III','IV','♯IV','V','VI','♯VI','♭VII','VII'];
+// 각 조의 온음계 화음: 도수 → [기대 성질, 기능, 메모]
+const MAJOR_DIA = { 0:['M','T',''], 2:['m','SD','SD 대리'], 4:['m','T','T 대리 (D 성격도 있음)'], 5:['M','SD',''],
+                    7:['M','D',''], 9:['m','T','T 대리'], 11:['d','D','D 대리'] };
+const MINOR_DIA = { 0:['m','T',''], 2:['d','SD','SD 대리'], 3:['M','T','T 대리'], 5:['m','SD',''],
+                    7:['M','D',''], 8:['M','T','T 대리 (SD 성격도 있음)'], 10:['M','D','자연단음계 VII'], 11:['d','D','D 대리'] };
+const MAJOR_OTHER = { 1:['SD','나폴리 / 차용화음'], 3:['T','같은으뜸음 단조에서 차용'], 6:['SD','변화화음'],
+                      8:['SD','같은으뜸음 단조에서 차용'], 10:['SD','같은으뜸음 단조에서 차용'] };
+const MINOR_OTHER = { 1:['SD','나폴리 화음'], 9:['SD','가락단음계 화음'] };
+
+function romanOf(deg, f, minorKey){
+  let r = (minorKey ? MIN_ROMAN : MAJ_ROMAN)[deg];
+  if (f.min || f.dim) r = r.toLowerCase();
+  let suf = '';
+  if (f.dim) suf = f.d7 ? '°7' : f.m7 ? 'ø7' : '°';
+  else if (f.aug) suf = '+' + (f.m7 ? '7' : '');
+  else if (f.M7) suf = 'M7';
+  else if (f.m7) suf = '7';
+  if (f.sus) suf += 'sus';
+  return r + suf;
+}
+function targetRoman(deg, key){
+  const dia = key.minor ? MINOR_DIA : MAJOR_DIA;
+  if (dia[deg]) {
+    const q = dia[deg][0];
+    let r = (key.minor ? MIN_ROMAN : MAJ_ROMAN)[deg];
+    if (q === 'm' || q === 'd') r = r.toLowerCase();
+    return r + (q === 'd' ? '°' : '');
+  }
+  return (key.minor ? MIN_ROMAN : MAJ_ROMAN)[deg];
+}
+function classify(ch, key){
+  const deg = (ch.root - key.tonic + 12) % 12;
+  const f = features(ch.iv);
+  const roman = romanOf(deg, f, key.minor);
+  // 부속화음(세컨더리 도미넌트)
+  if (f.maj && f.m7 && !f.M7 && deg !== 7 && !(deg === 10 && !key.minor))
+    return { fn: 'D', roman: 'V7/' + targetRoman((deg + 5) % 12, key), note: '부속화음 (세컨더리 도미넌트)' };
+  if (f.d7 && deg !== 11)
+    return { fn: 'D', roman: 'vii°7/' + targetRoman((deg + 1) % 12, key), note: '부속화음 (감7화음)' };
+  if (f.maj && !f.m7 && !f.M7 && !f.aug && (key.minor ? [2] : [2, 4, 9, 11]).includes(deg))
+    return { fn: 'D', roman: 'V/' + targetRoman((deg + 5) % 12, key), note: '부속화음 (세컨더리 도미넌트)' };
+  const dia = (key.minor ? MINOR_DIA : MAJOR_DIA)[deg];
+  if (dia) {
+    const q = qualCode(f);
+    let note = dia[2];
+    if (q !== 's' && q !== dia[0] && !(key.minor && deg === 7 && q === 'm'))
+      note = (!key.minor && dia[0] === 'M' && q === 'm') ? '같은으뜸음 단조에서 차용' : '차용 · 변화화음';
+    if (key.minor && deg === 7 && q === 'm') note = '자연단음계 v (약한 D)';
+    return { fn: dia[1], roman, note };
+  }
+  const other = (key.minor ? MINOR_OTHER : MAJOR_OTHER)[deg];
+  if (other) return { fn: other[0], roman, note: other[1] };
+  return { fn: 'X', roman, note: '조성 밖 화음' };
+}
+function inversionText(ch){
+  if (!ch.slash) return '';
+  const d = (ch.bass - ch.root + 12) % 12;
+  const iv = new Set(ch.iv.map(x => x % 12));
+  if (!iv.has(d)) return '베이스 따로';
+  if (d === 3 || d === 4) return '1전위 (3음이 베이스)';
+  if (d === 6 || d === 7 || d === 8) return '2전위 (5음이 베이스)';
+  if (d === 9 || d === 10 || d === 11) return '3전위 (7음이 베이스)';
+  return '';
+}
+
+const KEY_MAJ = ['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const KEY_MIN = ['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'];
+function keyName(k){ return k.minor ? KEY_MIN[k.tonic] + ' 단조' : KEY_MAJ[k.tonic] + ' 장조'; }
+function buildKeySelect(){
+  const sel = $('#keySel');
+  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); };
+  add('auto', '자동 (첫 코드 기준)');
+  for (let i = 0; i < 12; i++) add(i + ':M', KEY_MAJ[i] + ' 장조');
+  for (let i = 0; i < 12; i++) add(i + ':m', KEY_MIN[i] + ' 단조');
+}
+
+function analyze(){
+  const toks = $('#chordInput').value.split(/[\s,|]+/).filter(Boolean);
+  const items = [];
+  for (const tok of toks) {
+    if (tok === '%' && items.length) { items.push({ ...items[items.length - 1], tok }); continue; }
+    items.push({ tok, ch: parseChord(tok) });
+  }
+  let key;
+  const sel = $('#keySel').value;
+  if (sel === 'auto') {
+    const first = items.find(it => it.ch);
+    if (first) { const f = features(first.ch.iv); key = { tonic: first.ch.root, minor: f.min && !f.dim }; }
+    else key = { tonic: 0, minor: false };
+  } else {
+    const [t, q] = sel.split(':'); key = { tonic: +t, minor: q === 'm' };
+  }
+  for (const it of items) it.info = it.ch ? classify(it.ch, key) : null;
+  return { items, key };
+}
+
+const FN_TEXT = { T: '토닉 (T)', SD: '서브도미넌트 (SD)', D: '도미넌트 (D)', X: '분석 밖' };
+let analysis = { items: [], key: null };
+function renderChords(){
+  analysis = analyze();
+  const box = $('#chords');
+  box.innerHTML = '';
+  analysis.items.forEach((it, i) => {
+    const b = document.createElement('button');
+    b.className = 'chord fn-' + (it.info ? it.info.fn : 'X');
+    const add = (cls, text) => { if (!text) return; const d = document.createElement('div'); d.className = cls; d.textContent = text; b.append(d); };
+    add('cname', it.tok);
+    if (it.info) {
+      add('roman', it.info.roman);
+      add('fn', FN_TEXT[it.info.fn]);
+      add('note', [it.info.note, inversionText(it.ch)].filter(Boolean).join(' · '));
+    } else {
+      add('fn', '읽을 수 없는 코드');
+      add('note', '예: C, Am7, G7, Fmaj7, Bdim, G/B');
+    }
+    b.addEventListener('click', () => { if (it.ch) { stopProgression(); pause(); ctx.resume(); playChord(it.ch, ctx.currentTime + 0.03, 1.8); flashCard(i); } });
+    box.append(b);
+  });
+  $('#keyInfo').textContent = analysis.items.length ? '분석 조성: ' + keyName(analysis.key) : '';
+}
+function flashCard(i){
+  const c = $('#chords').children[i]; if (!c) return;
+  c.classList.add('now'); setTimeout(() => c.classList.remove('now'), 500);
+}
+
+function voicing(ch){
+  const bass = 36 + ch.bass;                       // C2 ~ B2
+  const pcs = [...new Set(ch.iv.map(i => (ch.root + i) % 12))];
+  const upper = pcs.map(pc => 57 + ((pc - 57) % 12 + 12) % 12).sort((a, b) => a - b); // A3 ~ G#4 안에 모음
+  return { bass, upper };
+}
+// 페달 켬: 펼침화음의 음들이 코드 끝까지 함께 울려요. 페달 끔: 각 음을 짧게 끊어요.
+function playChord(ch, t, dur, style = 'block'){
+  const { bass, upper } = voicing(ch);
+  if (style === 'arp') {
+    const seq = [bass, bass + 12 <= upper[0] - 3 ? bass + 12 : null, ...upper, upper[0] + 12].filter(n => n !== null);
+    const step = Math.min(0.22, dur / (seq.length + 1));
+    seq.forEach((n, k) => playNote(n, t + k * step, settings.pedal ? dur - k * step : Math.min(dur - k * step, step * 1.6), k === 0 ? 85 : 72));
+  } else {
+    playNote(bass, t, dur, 88);
+    upper.forEach(n => playNote(n, t + 0.01, dur, 74));
+  }
+}
+
+const prog = { playing: false, t0: 0, cd: 0, n: 0, shown: -1, timer: null };
+async function playProgression(){
+  stopProgression();
+  pause();
+  await ctx.resume();
+  const { items } = analysis;
+  if (!items.length) return;
+  const bpm = +$('#bpmSel').value, beats = +$('#beatsSel').value, style = $('#styleSel').value;
+  const cd = beats * 60 / bpm;
+  const t0 = ctx.currentTime + 0.12;
+  // 페달 켬: 다음 코드와 살짝 겹치게(레가토 페달), 페달 끔: 코드 사이를 조금 끊어요.
+  const hold = settings.pedal ? cd + 0.06 : cd * 0.85;
+  items.forEach((it, i) => { if (it.ch) playChord(it.ch, t0 + i * cd, hold, style); });
+  Object.assign(prog, { playing: true, t0, cd, n: items.length, shown: -1 });
+  $('#progPlay').textContent = '▶ 처음부터 다시';
+}
+function stopProgression(){
+  if (!prog.playing) return;
+  prog.playing = false;
+  stopAllVoices();
+  [...$('#chords').children].forEach(c => c.classList.remove('now'));
+  $('#progPlay').textContent = '▶ 진행 듣기';
+}
+function renderProgression(){
+  if (!prog.playing) return;
+  const i = Math.floor((ctx.currentTime - prog.t0) / prog.cd);
+  if (i >= prog.n) {
+    prog.playing = false;
+    [...$('#chords').children].forEach(c => c.classList.remove('now'));
+    $('#progPlay').textContent = '▶ 진행 듣기';
+    return;
+  }
+  if (i !== prog.shown) {
+    [...$('#chords').children].forEach((c, k) => c.classList.toggle('now', k === i));
+    prog.shown = i;
+  }
+}
+
+/* ================= 터치용 코드 버튼판 ================= */
+// 근음을 누르면 새 코드(장3화음)가 추가되고, 종류 버튼은 마지막 코드의 종류를 바꿔요.
+// 같은 종류를 다시 누르면 장3화음으로 돌아가요. "/" 다음에 근음을 누르면 마지막 코드의 베이스음이 돼요.
+const PAD_ROOTS = [['C','C'],['C#','C♯'],['D','D'],['Eb','E♭'],['E','E'],['F','F'],
+                   ['F#','F♯'],['G','G'],['Ab','A♭'],['A','A'],['Bb','B♭'],['B','B']];
+const PAD_TYPES = ['m','7','maj7','m7','sus2','sus4','9','dim'];
+const PAD_HINT = '근음 → 종류 순서로 누르세요. 같은 종류를 한 번 더 누르면 취소돼요.';
+let slashMode = false;
+
+const padTokens = () => $('#chordInput').value.split(/[\s,|]+/).filter(Boolean);
+function splitTok(tok){
+  const m = tok.match(/^([A-Ga-g][#b♯♭]?)([^/]*)(?:\/(.*))?$/);
+  return m ? { root: m[1], q: m[2], bass: m[3] || '' } : null;
+}
+const joinTok = p => p.root + p.q + (p.bass ? '/' + p.bass : '');
+function setTokens(t){ $('#chordInput').value = t.join(' '); renderChords(); updatePad(); }
+function previewLast(){
+  const t = padTokens();
+  const ch = t.length && parseChord(t[t.length - 1]);
+  if (!ch) return;
+  stopProgression(); pause(); ctx.resume();
+  playChord(ch, ctx.currentTime + 0.03, 1.2);
+  flashCard(analysis.items.length - 1);
+}
+function editLast(fn){
+  const t = padTokens();
+  const p = t.length ? splitTok(t[t.length - 1]) : null;
+  if (!p) { $('#padHint').textContent = '먼저 근음을 눌러 주세요.'; return false; }
+  fn(p); t[t.length - 1] = joinTok(p); setTokens(t); return true;
+}
+function padRoot(r){
+  if (slashMode) {
+    slashMode = false; updatePad();
+    if (editLast(p => { p.bass = (p.root.toUpperCase() === r) ? '' : r; })) previewLast();
+    return;
+  }
+  setTokens([...padTokens(), r]);
+  previewLast();
+}
+function padType(q){
+  slashMode = false; updatePad();
+  if (editLast(p => { p.q = (p.q === q) ? '' : q; })) previewLast();
+}
+function padSlash(){
+  if (!padTokens().length) { $('#padHint').textContent = '먼저 근음을 눌러 주세요.'; return; }
+  slashMode = !slashMode; updatePad();
+}
+function padBack(){ slashMode = false; const t = padTokens(); t.pop(); setTokens(t); }
+function padClear(){ slashMode = false; stopProgression(); setTokens([]); }
+function updatePad(){
+  const t = padTokens();
+  const p = t.length ? splitTok(t[t.length - 1]) : null;
+  $('#typePad').querySelectorAll('button[data-q]').forEach(b => b.classList.toggle('on', !!p && p.q === b.dataset.q));
+  $('#padSlash').classList.toggle('on', slashMode);
+  $('#rootPad').classList.toggle('bassmode', slashMode);
+  const hint = $('#padHint');
+  hint.className = 'padHint' + (slashMode ? ' bass' : '');
+  hint.textContent = slashMode ? `베이스음을 고르세요 (${p ? p.root + p.q : ''}/?)  · 다시 / 를 누르면 취소` : PAD_HINT;
+}
+function buildPad(){
+  const mk = (parent, label, cls, onTap, data) => {
+    const b = document.createElement('button');
+    b.textContent = label; if (cls) b.className = cls;
+    if (data) Object.assign(b.dataset, data);
+    b.addEventListener('click', onTap);
+    parent.append(b); return b;
+  };
+  for (const [val, label] of PAD_ROOTS) mk($('#rootPad'), label, '', () => padRoot(val));
+  for (const q of PAD_TYPES) mk($('#typePad'), q, 'q', () => padType(q), { q });
+  mk($('#typePad'), '/', 'slash', padSlash).id = 'padSlash';
+  mk($('#typePad'), '⌫ 하나', 'del', padBack).title = '마지막 코드 지우기';
+  mk($('#typePad'), '🗑 전체 지우기', 'del span2', padClear);
+}
+
+/* ================= 화면 연결 ================= */
+$('#openBtn').addEventListener('click', () => { ctx.resume(); $('#fileInput').click(); });
+$('#fileInput').addEventListener('change', e => { openFile(e.target.files[0]); e.target.value = ''; });
+$('#playBtn').addEventListener('click', () => player.playing ? pause() : play());
+$('#stopBtn').addEventListener('click', stopPlayer);
+$('#prevBtn').addEventListener('click', () => jumpMeasure(-1));
+$('#nextBtn').addEventListener('click', () => jumpMeasure(1));
+$('#rateSlider').addEventListener('input', e => setRate(+e.target.value));
+$('#rateReset').addEventListener('click', () => setRate(1));
+setRate(1);
+
+/* ---- 피아노 종류 ---- */
+$('#pianoSel').value = INSTRUMENTS[settings.piano] ? settings.piano : 'splendid';
+$('#pianoSel').addEventListener('change', e => { ctx.resume(); selectPiano(e.target.value); });
+
+/* ---- 표현 패널 ---- */
+function sameValues(a, b){
+  if (a.phraseLen !== b.phraseLen) return false;
+  return EXPR_ITEMS.every(it => a[it.key].on === b[it.key].on && (!a[it.key].on || a[it.key].amt === b[it.key].amt));
+}
+function renderExprUI(){
+  document.querySelectorAll('.seg.pl').forEach(b => b.classList.toggle('on', +b.dataset.pl === expr.phraseLen));
+  for (const it of EXPR_ITEMS) {
+    const row = document.querySelector(`.exprItem[data-k="${it.key}"]`);
+    const v = expr[it.key];
+    row.classList.toggle('off', !v.on);
+    row.querySelector('.switch').setAttribute('aria-pressed', String(v.on));
+    const sl = row.querySelector('input');
+    sl.value = v.amt;
+    const lo = +sl.min, hi = +sl.max;
+    sl.style.setProperty('--p', ((v.amt - lo) / (hi - lo) * 100) + '%');
+    row.querySelector('.val').textContent = it.bipolar ? (v.amt === 0 ? '0' : (v.amt < 0 ? '왼 ' : '오 ') + Math.abs(v.amt)) : v.amt;
+  }
+  document.querySelectorAll('.preset button').forEach(b => {
+    const p = PRESETS.find(x => x.id === b.dataset.id);
+    b.classList.toggle('on', sameValues(expr, p.values));
+  });
+}
+function buildExprUI(){
+  const pbox = $('#presets');
+  for (const p of PRESETS) {
+    const row = document.createElement('div'); row.className = 'preset';
+    const b = document.createElement('button'); b.textContent = p.name; b.dataset.id = p.id;
+    b.addEventListener('click', () => {
+      const v = JSON.parse(JSON.stringify(p.values));
+      expr.phraseLen = v.phraseLen;
+      for (const it of EXPR_ITEMS) expr[it.key] = v[it.key];
+      renderExprUI(); exprChanged();
+    });
+    const d = document.createElement('div'); d.className = 'pdesc'; d.textContent = p.desc;
+    if (p.pianist) { const n = document.createElement('span'); n.className = 'notReal'; n.textContent = '실제 연주를 옮긴 것은 아님'; d.append(' ', n); }
+    row.append(b, d); pbox.append(row);
+  }
+  const list = $('#exprList');
+  for (const it of EXPR_ITEMS) {
+    const row = document.createElement('div'); row.className = 'exprItem'; row.dataset.k = it.key;
+    const sw = document.createElement('button'); sw.className = 'switch'; sw.setAttribute('aria-label', it.name + ' 켜기/끄기');
+    sw.addEventListener('click', () => { expr[it.key].on = !expr[it.key].on; renderExprUI(); exprChanged(); });
+    const tx = document.createElement('div');
+    tx.innerHTML = '<div class="nm"></div><div class="ds"></div>';
+    tx.querySelector('.nm').textContent = it.name; tx.querySelector('.ds').textContent = it.desc;
+    const val = document.createElement('div'); val.className = 'val';
+    const slWrap = document.createElement('div'); slWrap.className = 'sl';
+    const sl = document.createElement('input'); sl.type = 'range'; sl.min = it.bipolar ? -100 : 0; sl.max = 100; sl.step = 5;
+    sl.setAttribute('aria-label', it.name + ' 정도');
+    sl.addEventListener('input', () => {
+      expr[it.key].amt = +sl.value;
+      if (!expr[it.key].on) expr[it.key].on = true;   // 슬라이더를 움직이면 자동으로 켜요
+      renderExprUI(); exprChanged();
+    });
+    slWrap.append(sl);
+    if (it.bipolar) { const lb = document.createElement('div'); lb.className = 'balLabels'; lb.innerHTML = '<span>◀ 왼손 크게</span><span>오른손 크게 ▶</span>'; slWrap.append(lb); }
+    row.append(sw, tx, val, slWrap);
+    list.append(row);
+  }
+  document.querySelectorAll('.seg.pl').forEach(b => b.addEventListener('click', () => {
+    expr.phraseLen = +b.dataset.pl; renderExprUI(); exprChanged();
+  }));
+  renderExprUI();
+}
+buildExprUI();
+
+function renderSoundUI(){
+  const pb = $('#pedalBtn');
+  pb.classList.toggle('on', settings.pedal);
+  pb.setAttribute('aria-pressed', String(settings.pedal));
+  pb.textContent = settings.pedal ? '🦶 페달 켬' : '🦶 페달 끔';
+  document.querySelectorAll('.seg.rv').forEach(b => b.classList.toggle('on', +b.dataset.rv === settings.reverb));
+}
+$('#pedalBtn').addEventListener('click', () => {
+  settings.pedal = !settings.pedal; applySettings(); renderSoundUI();
+  // 재생 중이면 지금 위치부터 새 설정으로 다시 예약
+  if (player.playing) seekTo(songPos());
+});
+document.querySelectorAll('.seg.rv').forEach(b => b.addEventListener('click', () => {
+  settings.reverb = +b.dataset.rv; applySettings(); renderSoundUI(); ctx.resume();
+}));
+applySettings();
+renderSoundUI();
+const seek = $('#seek');
+seek.addEventListener('input', () => {
+  if (!player.song) return;
+  player.seeking = true;
+  player.seekPreview = seek.value / 1000 * player.song.duration;
+  seek.style.setProperty('--p', seek.value / 10 + '%');
+});
+seek.addEventListener('change', () => {
+  if (!player.song) return;
+  const t = seek.value / 1000 * player.song.duration;
+  player.seeking = false;
+  seekTo(t);
+});
+
+const card = $('#fileCard');
+card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('drop'); });
+card.addEventListener('dragleave', () => card.classList.remove('drop'));
+card.addEventListener('drop', e => { e.preventDefault(); card.classList.remove('drop'); openFile(e.dataTransfer.files[0]); });
+
+$('#chordInput').addEventListener('input', () => { slashMode = false; renderChords(); updatePad(); });
+$('#chordInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#chordInput').blur(); playProgression(); } });
+['#keySel'].forEach(s => $(s).addEventListener('change', renderChords));
+document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+  $('#chordInput').value = b.textContent; $('#keySel').value = 'auto'; renderChords(); playProgression();
+}));
+$('#progPlay').addEventListener('click', playProgression);
+$('#progStop').addEventListener('click', stopProgression);
+
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space') return;
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  e.preventDefault();
+  if (player.song) player.playing ? pause() : play();
+});
+
+buildKeySelect();
+buildPad();
+renderChords();
+updatePad();
+updateButtons();
+loadSamples();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
