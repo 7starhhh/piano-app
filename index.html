@@ -72,6 +72,16 @@
   .loadBar.done #pianoProg{background:#3a9a62}
   .loadText{font-size:1rem;color:var(--muted);margin-top:4px}
 
+  .mergeRow{margin-bottom:12px;border-radius:16px}
+  .mergeRow button.pick{min-width:270px}
+  .mergeBtns{margin-top:6px}
+  .mergeReport{margin-top:16px;font-size:1.08rem;line-height:1.55}
+  .mergeReport div{padding:3px 0}
+  .mergeReport .ok{color:#1c6b40;font-weight:600}
+  .mergeReport .info{color:var(--muted)}
+  .mergeReport .warn{color:#8a5300}
+  .mergeReport .err{color:#b3261e;font-weight:600}
+
   .rateSlider{flex:1;min-width:240px;max-width:520px;margin:0}
   .rateVal{font-size:1.5rem;min-width:84px;text-align:right;font-variant-numeric:tabular-nums}
 
@@ -202,6 +212,26 @@
     </div>
   </section>
 
+  <!-- 두 파일 합치기 -->
+  <section class="card" id="mergeCard">
+    <h2>🔗 두 파일 합치기 <span class="h2note">멜로디 악보 + 편곡 악보를 마디 번호대로</span></h2>
+    <div class="row mergeRow" data-slot="mel">
+      <button class="big pick" id="melBtn">🎵 멜로디 파일 고르기</button>
+      <input type="file" id="melInput" accept=".musicxml,.mxl,.xml" hidden>
+      <div id="melInfo" class="fileinfo">멜로디 MusicXML 파일. 피아노 2단 악보면 1단(오른손)만 가져와요.</div>
+    </div>
+    <div class="row mergeRow" data-slot="arr">
+      <button class="big pick" id="arrBtn">🎼 편곡 파일 고르기</button>
+      <input type="file" id="arrInput" accept=".musicxml,.mxl,.xml" hidden>
+      <div id="arrInfo" class="fileinfo">왼손 반주와 오른손 화음·채움 가락이 든 편곡 MusicXML 파일.</div>
+    </div>
+    <div class="row mergeBtns">
+      <button class="big primary wide" id="mergePlayBtn" disabled>▶ 합쳐서 재생</button>
+      <button class="big" id="mergeSaveBtn" disabled>💾 악보 파일로 저장</button>
+    </div>
+    <div id="mergeReport" class="mergeReport"></div>
+  </section>
+
   <!-- 표현 설정 -->
   <section class="card" id="exprCard">
     <h2>🎭 표현 (기계 느낌 빼기) <span class="h2note">악보·MIDI 파일 재생에 적용돼요</span></h2>
@@ -262,7 +292,9 @@
     Salamander Grand Piano (Alexander Holm이 녹음한 야마하 C5, CC BY 3.0 · 웹용 파일: tambien/Piano, 셈여림 8단계).
     피아노 종류·페달·울림·표현 설정은 이 브라우저에 기억돼요.<br>
     표현의 "조성진 느낌"·"임윤찬 느낌"은 평론에서 흔히 쓰이는 묘사를 바탕으로 설정값을 조합한 것이고, 실제 연주를 분석하거나 옮긴 것이 아니에요.<br>
-    악보 파일의 도돌이표와 1·2번 괄호는 따라가지만, D.C.·D.S.·Coda 같은 점프 기호는 따라가지 않고 적힌 순서대로 재생해요.
+    악보 파일의 도돌이표와 1·2번 괄호는 따라가지만, D.C.·D.S.·Coda 같은 점프 기호는 따라가지 않고 적힌 순서대로 재생해요.<br>
+    두 파일 합치기: 멜로디를 편곡 악보 맨 위에 새 줄로 넣어요. 멜로디 파일이 2단 이상이면 1단(오른손)만 가져오고,
+    박자표·조표·도돌이표·빠르기·페달은 편곡 파일을 따라요.
   </footer>
 </main>
 
@@ -1342,6 +1374,381 @@ async function openFile(file){
   }
 }
 
+/* ================= 두 파일 합치기 =================
+   멜로디 파일(1단 악보, 또는 피아노 2단 악보의 1단)과 편곡 파일(피아노 2단)을 마디 번호대로 맞춰
+   MusicXML 문서 하나로 만들어요. 편곡 파일을 바탕으로 맨 위에 "멜로디" 성부를 새로 넣어요.
+   - 멜로디 성부의 박자 단위(divisions)는 두 파일 값의 최소공배수 하나로 통일해서 다시 적어요.
+   - 박자표·조표·도돌이표·빠르기·페달은 편곡 파일을 따라요. (페달은 멜로디 줄에 보이지 않는 <sound>로 넣어
+     멜로디도 같은 페달로 울려요.)
+   합친 문서는 기존 parseMusicXML로 그대로 읽어서 재생하고, 같은 문서를 파일로 저장해요. */
+const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+const lcm = (a, b) => a / gcd(a, b) * b;
+const isStaff1 = e => { const n = e.getAttribute('number'); return !n || n === '1'; };
+function mk(doc, name, text){
+  const e = doc.createElementNS(null, name);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+// 박자 위치(divisions 단위)를 맞춰 가며 요소를 적어요. 모자라면 <forward>, 넘치면 <backup>.
+function cursorWriter(doc, nodes, start = 0){
+  let at = start;
+  return {
+    nodes,
+    get cur(){ return at; },
+    set(t){ at = t; },
+    to(t){
+      if (t === at) return;
+      const e = mk(doc, t > at ? 'forward' : 'backup');
+      e.append(mk(doc, 'duration', String(Math.abs(t - at))));
+      nodes.push(e); at = t;
+    },
+    put(n, t){ this.to(t); nodes.push(n); },
+  };
+}
+
+async function readScoreFile(file){
+  const buf = await file.arrayBuffer();
+  const u8 = new Uint8Array(buf);
+  if (u8[0] === 0x4D && u8[1] === 0x54 && u8[2] === 0x68 && u8[3] === 0x64)
+    throw new Error('MIDI 파일은 마디 번호가 없어서 합칠 수 없어요. MusicXML 파일을 골라 주세요.');
+  const text = (u8[0] === 0x50 && u8[1] === 0x4B) ? await mxlToText(buf) : decodeText(u8);
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('MusicXML 파일을 읽을 수 없어요 (XML 형식 오류).');
+  const root = doc.documentElement;
+  if (root.localName === 'score-timewise') throw new Error('score-timewise 형식은 지원하지 않아요. 악보 프로그램에서 MusicXML로 다시 내보내 주세요.');
+  if (root.localName !== 'score-partwise') throw new Error('MusicXML 악보 파일이 아니에요.');
+  if (!kids(root, 'part').some(p => kids(p, 'measure').length)) throw new Error('악보에 마디가 없어요.');
+  return doc;
+}
+const partStaves = p => Math.max(1, ...[...p.getElementsByTagName('staves')].map(e => parseInt(e.textContent) || 1));
+const pitchedParts = root => kids(root, 'part').filter(p => p.getElementsByTagName('pitch').length);
+
+// 멜로디 파일의 페달·(편곡에 빠르기가 있으면) 빠르기 표시는 빼요.
+function stripSound(s, opt, st){
+  for (const a of ['damper-pedal', 'soft-pedal', 'sostenuto-pedal']) s.removeAttribute(a);
+  if (opt.dropTempo && s.hasAttribute('tempo')) { s.removeAttribute('tempo'); st.tempoDropped = true; }
+  return (s.attributes.length || s.children.length) ? s : null;
+}
+function cleanDirection(n, opt, st){
+  const s0 = kid(n, 'sound');
+  if (opt.dropTempo && (n.getElementsByTagName('metronome').length || (s0 && s0.hasAttribute('tempo')))) {
+    st.tempoDropped = true; return null;
+  }
+  for (const dt of kids(n, 'direction-type')) {
+    for (const c of kids(dt)) if (c.localName === 'pedal') c.remove();
+    if (!dt.children.length) dt.remove();
+  }
+  let s = kid(n, 'sound');
+  if (s && !stripSound(s, opt, st)) { s.remove(); s = null; }
+  if (kids(n, 'direction-type').length) return n;
+  if (s) { s.remove(); return s; }   // 보이는 표시가 다 빠지면 <sound>만 남겨요
+  return null;
+}
+
+// 멜로디 마디 하나를 합칠 문서(doc) 안에 새로 적어요.
+// opt.staff1Only면 1단 음표·표시만 남기고, 모든 길이를 opt.D 단위로 바꿔요.
+// 원래 마디 안의 위치를 계산해 두고 남긴 요소만 다시 <forward>/<backup>으로 이어서, 박자가 어긋나지 않아요.
+function rebuildMelodyMeasure(doc, mEl, st, opt){
+  const D = opt.D;
+  const toD = x => Math.round((parseFloat(x) || 0) / st.div * D);
+  const w = cursorWriter(doc, []);
+  const headClefs = [];
+  const staffOk = e => !opt.staff1Only || (parseInt(txt(e, 'staff')) || 1) === 1;
+  const dropStaff = n => { for (const x of kids(n)) if (x.localName === 'staff' || x.localName === 'instrument') x.remove(); };
+  let cur = 0, lastStart = 0, lastNote = null, hasNote = false, hasPitch = false;
+  for (const src of mEl.children) {
+    switch (src.localName) {
+      case 'attributes': {
+        const d = parseFloat(txt(src, 'divisions')); if (d > 0) st.div = d;
+        for (const k of kids(src, 'key')) if (isStaff1(k)) { const f = parseInt(txt(k, 'fifths')); if (Number.isFinite(f)) st.fifths = f; }
+        for (const t of kids(src, 'time')) if (isStaff1(t)) {
+          const b = txt(t, 'beats'), bt = txt(t, 'beat-type');
+          if (b) st.timeNum = b.split('+').reduce((a, x) => a + (parseInt(x) || 0), 0) || 4;
+          if (bt) st.timeDen = parseInt(bt) || 4;
+        }
+        // 박자 단위·조표·박자표는 합칠 때 따로 적어요. 여기서는 1단 음자리표만 남겨요.
+        const clefs = kids(src, 'clef').filter(isStaff1).map(c => { const n = doc.importNode(c, true); n.removeAttribute('number'); return n; });
+        if (!clefs.length) break;
+        if (cur === 0 && !hasNote) headClefs.push(...clefs);
+        else { const a = mk(doc, 'attributes'); a.append(...clefs); w.put(a, cur); }
+        break;
+      }
+      case 'note': {
+        const grace = !!kid(src, 'grace'), isChord = !!kid(src, 'chord');
+        const dur = grace ? 0 : toD(txt(src, 'duration'));
+        const start = isChord ? lastStart : cur;
+        if (!isChord) { lastStart = cur; cur += dur; }
+        if (!staffOk(src)) { if (kid(src, 'pitch')) st.dropped++; break; }
+        const n = doc.importNode(src, true);
+        const de = kid(n, 'duration'); if (de) de.textContent = String(dur);
+        dropStaff(n);
+        if (isChord && lastNote && lastNote.at === w.nodes.length - 1 && lastNote.start === start) {
+          w.nodes.push(n);   // 바로 앞 음과 같은 화음
+        } else {
+          const c = kid(n, 'chord'); if (c) c.remove();   // 화음의 첫 음이 2단이라 빠졌으면 이 음이 첫 음이 돼요
+          w.put(n, start); w.set(start + dur);
+        }
+        lastNote = { at: w.nodes.length - 1, start };
+        hasNote = true;
+        if (kid(n, 'pitch')) hasPitch = true;
+        break;
+      }
+      case 'backup': cur = Math.max(0, cur - toD(txt(src, 'duration'))); break;
+      case 'forward': cur += toD(txt(src, 'duration')); break;
+      case 'direction': {
+        if (!staffOk(src)) break;
+        const n = cleanDirection(doc.importNode(src, true), opt, st);
+        if (!n) break;
+        dropStaff(n);
+        const off = kid(n, 'offset'); if (off) off.textContent = String(toD(off.textContent));
+        w.put(n, cur);
+        break;
+      }
+      case 'harmony': case 'figured-bass': {
+        if (!staffOk(src)) break;
+        const n = doc.importNode(src, true);
+        dropStaff(n);
+        for (const k of ['offset', 'duration']) { const e = kid(n, k); if (e) e.textContent = String(toD(e.textContent)); }
+        w.put(n, cur);
+        break;
+      }
+      case 'sound': {
+        const n = stripSound(doc.importNode(src, true), opt, st);
+        if (n) w.put(n, cur);
+        break;
+      }
+      // barline(편곡 것을 씀), print(줄 바꿈 등 배치 정보) 등은 가져오지 않아요.
+    }
+  }
+  return { label: mEl.getAttribute('number') || '', nodes: w.nodes, outCur: w.cur, headClefs, hasNote, hasPitch,
+           timeNum: st.timeNum, timeDen: st.timeDen, fifths: st.fifths };
+}
+
+// 편곡 파일 첫 성부의 마디마다: 번호, 길이, 박자표·조표, 세로줄, 페달
+function scanArrangement(arrParts){
+  const parsed = arrParts.map(parsePart);
+  let fifths = null;
+  return kids(arrParts[0], 'measure').map((mEl, i) => {
+    const keyEls = [], timeEls = [];
+    for (const a of kids(mEl, 'attributes')) {
+      for (const k of kids(a, 'key')) if (isStaff1(k)) { keyEls.push(k); const f = parseInt(txt(k, 'fifths')); if (Number.isFinite(f)) fifths = f; }
+      for (const t of kids(a, 'time')) if (isStaff1(t)) timeEls.push(t);
+    }
+    const p0 = parsed[0][i];
+    return {
+      label: mEl.getAttribute('number') || '', implicit: mEl.getAttribute('implicit'),
+      lenQ: Math.max(...parsed.map(p => p[i] ? p[i].lenQ : 0)), timeNum: p0.timeNum, timeDen: p0.timeDen, fifths,
+      keyEls, timeEls, barlines: kids(mEl, 'barline'),
+      pedals: parsed.flatMap(p => p[i] ? p[i].pedals : []).sort((a, b) => a.q - b.q),
+    };
+  });
+}
+
+function mergeScores(melDoc, arrDoc){
+  const doc = arrDoc.cloneNode(true);
+  const root = doc.documentElement;
+  const arrParts = kids(root, 'part');
+  if (!arrParts.length || !kids(arrParts[0], 'measure').length) throw new Error('편곡 파일에 마디가 없어요.');
+  const melRoot = melDoc.documentElement;
+  const melParts = pitchedParts(melRoot);
+  if (!melParts.length) throw new Error('멜로디 파일에 음표가 없어요.');
+  const melPart = melParts[0];
+  const staves = partStaves(melPart);
+
+  // 박자 단위: 두 파일에 나오는 divisions 값과 8의 최소공배수 (모든 길이가 정수로 나오게)
+  let D = 8;
+  for (const p of [melPart, ...arrParts]) for (const e of p.getElementsByTagName('divisions')) {
+    const d = Math.round(parseFloat(e.textContent)); if (d > 0) D = lcm(D, d);
+  }
+  const arrHasTempo = arrParts.some(p => p.querySelector('metronome, sound[tempo]'));
+  const opt = { D, staff1Only: staves >= 2, dropTempo: arrHasTempo };
+  const st = { div: 1, timeNum: 4, timeDen: 4, fifths: null, dropped: 0, tempoDropped: false };
+  const melMeas = kids(melPart, 'measure').map(m => rebuildMelodyMeasure(doc, m, st, opt));
+  const queue = new Map();   // 번호 → 그 번호의 멜로디 마디들 (같은 번호가 여러 번 나오면 차례대로)
+  for (const m of melMeas) { if (!queue.has(m.label)) queue.set(m.label, []); queue.get(m.label).push(m); }
+  const arr = scanArrangement(arrParts);
+
+  // 새 성부 이름표 (편곡 파일의 id와 겹치지 않게)
+  const used = new Set([...doc.querySelectorAll('[id]')].map(e => e.getAttribute('id')));
+  const fresh = base => { let id = base, k = 2; while (used.has(id)) id = base + '_' + k++; used.add(id); return id; };
+  const partId = fresh('MELODY');
+  const sp = mk(doc, 'score-part'); sp.setAttribute('id', partId);
+  sp.append(mk(doc, 'part-name', '멜로디'), mk(doc, 'part-abbreviation', 'Mel.'));
+  const melSp = [...melRoot.getElementsByTagName('score-part')].find(e => e.getAttribute('id') === melPart.getAttribute('id'));
+  if (melSp) {   // 악기 정보(소리 종류)는 멜로디 파일 것을 이름표만 바꿔서 가져와요
+    const idMap = new Map();
+    for (const si of kids(melSp, 'score-instrument')) {
+      const n = doc.importNode(si, true), nid = fresh(partId + '-I' + (idMap.size + 1));
+      idMap.set(si.getAttribute('id'), nid); n.setAttribute('id', nid); sp.append(n);
+    }
+    const usedCh = new Set([...doc.getElementsByTagName('midi-channel')].map(e => parseInt(e.textContent)));
+    for (const mi of kids(melSp, 'midi-instrument')) {
+      const nid = idMap.get(mi.getAttribute('id')); if (!nid) continue;
+      const n = doc.importNode(mi, true); n.setAttribute('id', nid);
+      const ch = kid(n, 'midi-channel');
+      if (ch) { let c = 1; while (usedCh.has(c) || c === 10) c++; if (c <= 16) { ch.textContent = String(c); usedCh.add(c); } }
+      sp.append(n);
+    }
+  }
+  let partList = kid(root, 'part-list');
+  if (!partList) { partList = mk(doc, 'part-list'); root.insertBefore(partList, arrParts[0]); }
+  partList.insertBefore(sp, partList.firstChild);
+
+  const firstClefSrc = [...melPart.getElementsByTagName('clef')].find(isStaff1);
+  let firstClef;
+  if (firstClefSrc) { firstClef = doc.importNode(firstClefSrc, true); firstClef.removeAttribute('number'); }
+  else { firstClef = mk(doc, 'clef'); firstClef.append(mk(doc, 'sign', 'G'), mk(doc, 'line', '2')); }
+
+  const part = mk(doc, 'part'); part.setAttribute('id', partId);
+  const missing = [], timeDiff = [], keyDiff = [];
+  let matched = 0;
+  arr.forEach((A, k) => {
+    const q = queue.get(A.label);
+    const M = q && q.length ? q.shift() : null;
+    const m = mk(doc, 'measure'); m.setAttribute('number', A.label);
+    if (A.implicit) m.setAttribute('implicit', A.implicit);
+    const at = mk(doc, 'attributes');
+    if (k === 0) at.append(mk(doc, 'divisions', String(D)));
+    for (const e of [...A.keyEls, ...A.timeEls]) { const n = e.cloneNode(true); n.removeAttribute('number'); at.append(n); }
+    const clefs = M && M.headClefs.length ? M.headClefs : (k === 0 ? [firstClef] : []);
+    at.append(...clefs);
+    if (at.children.length) m.append(at);
+    for (const b of A.barlines) if (b.getAttribute('location') === 'left') m.append(b.cloneNode(true));
+
+    const len = Math.round(A.lenQ * D);
+    let w;
+    if (M && M.hasNote) {
+      matched++;
+      w = cursorWriter(doc, M.nodes, M.outCur);
+      if (M.timeNum !== A.timeNum || M.timeDen !== A.timeDen) timeDiff.push(A.label);
+      if (M.fifths !== null && A.fifths !== null && M.fifths !== A.fifths) keyDiff.push(A.label);
+    } else {
+      if (!M) missing.push(A.label);
+      const nodes = [];
+      if (len > 0) {   // 멜로디가 없는 마디는 마디 길이만큼 온쉼표
+        const r = mk(doc, 'note'), rest = mk(doc, 'rest'); rest.setAttribute('measure', 'yes');
+        r.append(rest, mk(doc, 'duration', String(len)), mk(doc, 'voice', '1'));
+        nodes.push(r);
+      }
+      w = cursorWriter(doc, nodes, len);
+    }
+    // 편곡의 페달을 멜로디 줄에도 보이지 않게 넣어요 (피아노 페달은 모든 음에 걸리니까)
+    let prev = null;
+    for (const p of A.pedals) {
+      const downs = p.type === 'change' ? [false, true] : [p.type === 'start' || p.type === 'resume'];
+      for (const down of downs) {
+        const t = Math.round(p.q * D);
+        if (prev && prev.t === t && prev.down === down) continue;
+        const s = mk(doc, 'sound'); s.setAttribute('damper-pedal', down ? 'yes' : 'no');
+        w.put(s, t); prev = { t, down };
+      }
+    }
+    m.append(...w.nodes);
+    for (const b of A.barlines) { const loc = b.getAttribute('location'); if (!loc || loc === 'right') m.append(b.cloneNode(true)); }
+    part.append(m);
+  });
+  if (!matched) throw new Error('마디 번호가 하나도 맞지 않아요. 두 파일의 마디 번호를 확인해 주세요.');
+  root.insertBefore(part, arrParts[0]);
+
+  const leftover = [...queue.values()].flat().filter(m => m.hasPitch).map(m => m.label);
+  let xml = new XMLSerializer().serializeToString(doc);
+  if (!xml.startsWith('<?xml')) xml = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n' + xml;
+  return {
+    xml,
+    report: { total: arr.length, matched, missing, leftover, timeDiff, keyDiff, staves, dropped: st.dropped,
+              melPartCount: melParts.length, tempoDropped: st.tempoDropped },
+  };
+}
+
+// 마디 번호 목록을 "3–7, 10" 처럼 줄여 적기
+function labelList(labels, max = 12){
+  const num = s => /^\d+$/.test(s) ? +s : NaN;
+  const out = [];
+  for (let i = 0; i < labels.length;) {
+    let j = i;
+    while (j + 1 < labels.length && num(labels[j + 1]) === num(labels[j]) + 1) j++;
+    const a = labels[i] || '(번호 없음)';
+    out.push(j > i ? `${a}–${labels[j]}` : a);
+    i = j + 1;
+  }
+  return out.length > max ? out.slice(0, max).join(', ') + ` 외 ${out.length - max}곳` : out.join(', ');
+}
+
+const merge = { mel: null, arr: null, xml: null, fileName: '' };
+const fileStem = n => n.replace(/\.(musicxml|mxl|xml)$/i, '');
+function describeScore(doc, slot){
+  const root = doc.documentElement;
+  const parts = pitchedParts(root);
+  const first = parts[0] || kids(root, 'part')[0];
+  const nm = kids(first, 'measure').length;
+  if (slot === 'arr') return `${nm}마디`;
+  const stv = partStaves(first);
+  return `${nm}마디 · ` + (stv >= 2 ? `${stv}단 악보 → 1단(오른손)만 사용` : '1단 악보 → 전부 사용');
+}
+async function pickMergeFile(slot, file){
+  if (!file) return;
+  const info = $(slot === 'mel' ? '#melInfo' : '#arrInfo');
+  info.className = 'fileinfo'; info.textContent = '불러오는 중…';
+  merge[slot] = null;
+  try {
+    const doc = await readScoreFile(file);
+    merge[slot] = { doc, name: file.name };
+    info.innerHTML = '';
+    const b = document.createElement('b'); b.textContent = file.name;
+    info.append(b, document.createTextNode(' · ' + describeScore(doc, slot)));
+  } catch (e) {
+    console.error(e);
+    info.className = 'fileinfo err';
+    info.textContent = '❌ ' + (e && e.message ? e.message : '파일을 읽지 못했어요.');
+  }
+  runMerge();
+}
+function runMerge(){
+  const box = $('#mergeReport');
+  box.innerHTML = '';
+  merge.xml = null;
+  const line = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; box.append(d); };
+  if (merge.mel && merge.arr) {
+    try {
+      const { xml, report: r } = mergeScores(merge.mel.doc, merge.arr.doc);
+      const song = parseMusicXML(xml);   // 저장할 파일을 그대로 읽어 봐서 재생할 수 있는지 확인
+      if (!song.notes.length) throw new Error('합친 악보에 재생할 음표가 없어요.');
+      merge.xml = xml;
+      merge.fileName = (fileStem(merge.mel.name) + '+' + fileStem(merge.arr.name)).replace(/[\\/:*?"<>|]/g, '_') + '.musicxml';
+      line('ok', `✅ 편곡 ${r.total}마디에 멜로디를 넣었어요 (번호가 맞은 마디 ${r.matched}개).`);
+      if (r.staves >= 2) line('info', `ℹ️ 멜로디 파일이 ${r.staves}단 악보라 1단(오른손)만 가져왔어요. 뺀 아랫단 음표 ${r.dropped}개.`);
+      if (r.melPartCount > 1) line('info', `ℹ️ 멜로디 파일에 음표가 든 성부가 ${r.melPartCount}개라 맨 위 성부만 썼어요.`);
+      if (r.tempoDropped) line('info', 'ℹ️ 멜로디 파일의 빠르기 표시는 빼고 편곡 파일의 빠르기를 따랐어요.');
+      if (r.missing.length) line('warn', `⚠️ 멜로디 파일에 없는 마디 (쉼표로 채움): ${labelList(r.missing)}`);
+      if (r.leftover.length) line('warn', `⚠️ 편곡 파일에 없는 번호라 빠진 멜로디 마디: ${labelList(r.leftover)}`);
+      if (r.timeDiff.length) line('warn', `⚠️ 박자표가 서로 다른 마디 (편곡 파일 박자표를 씀): ${labelList(r.timeDiff)}`);
+      if (r.keyDiff.length) line('warn', `⚠️ 조표가 서로 다른 마디 (편곡 파일 조표를 씀): ${labelList(r.keyDiff)}`);
+    } catch (e) {
+      console.error(e);
+      line('err', '❌ ' + (e && e.message ? e.message : '두 파일을 합치지 못했어요.'));
+    }
+  } else if (merge.mel || merge.arr) {
+    line('info', merge.mel ? '이제 편곡 파일을 골라 주세요.' : '이제 멜로디 파일을 골라 주세요.');
+  }
+  $('#mergePlayBtn').disabled = $('#mergeSaveBtn').disabled = !merge.xml;
+}
+function playMerged(){
+  if (!merge.xml) return;
+  ctx.resume();
+  loadSong(parseMusicXML(merge.xml), merge.fileName);
+  $('#fileCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  play();
+}
+function saveMerged(){
+  if (!merge.xml) return;
+  const blob = new Blob([merge.xml], { type: 'application/vnd.recordare.musicxml+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = merge.fileName;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
 /* ================= 코드 진행 분석 ================= */
 const PC_OF = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
 const QUAL = {};
@@ -1782,6 +2189,18 @@ const card = $('#fileCard');
 card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('drop'); });
 card.addEventListener('dragleave', () => card.classList.remove('drop'));
 card.addEventListener('drop', e => { e.preventDefault(); card.classList.remove('drop'); openFile(e.dataTransfer.files[0]); });
+
+// 두 파일 합치기: 버튼으로 고르거나, 각 줄에 파일을 끌어다 놓기
+for (const slot of ['mel', 'arr']) {
+  $(`#${slot}Btn`).addEventListener('click', () => { ctx.resume(); $(`#${slot}Input`).click(); });
+  $(`#${slot}Input`).addEventListener('change', e => { pickMergeFile(slot, e.target.files[0]); e.target.value = ''; });
+  const row = document.querySelector(`.mergeRow[data-slot="${slot}"]`);
+  row.addEventListener('dragover', e => { e.preventDefault(); row.classList.add('drop'); });
+  row.addEventListener('dragleave', () => row.classList.remove('drop'));
+  row.addEventListener('drop', e => { e.preventDefault(); row.classList.remove('drop'); pickMergeFile(slot, e.dataTransfer.files[0]); });
+}
+$('#mergePlayBtn').addEventListener('click', playMerged);
+$('#mergeSaveBtn').addEventListener('click', saveMerged);
 
 $('#chordInput').addEventListener('input', () => { slashMode = false; renderChords(); updatePad(); });
 $('#chordInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#chordInput').blur(); playProgression(); } });
